@@ -18,3 +18,13 @@ target
 .zed
 # Local portable build artifacts
 /dist-portable/
+
+# Generated design previews and local test output
+/design-system/
+/coverage/
+/test-results/
+/playwright-report/
+/.cache/
+*.log
+*.tsbuildinfo
+Thumbs.db
