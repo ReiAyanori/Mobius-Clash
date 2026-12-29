@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   beginDrag,
+  dragPhaseOffset,
   dragProgress,
   isClick,
   moveDrag,
@@ -11,11 +12,12 @@ import {
 const layout = { x: 500, y: 280, width: 800 }
 
 describe('Möbius ring gestures', () => {
-  it('switches modes when the whole ring is dragged left or right', () => {
+  it('switches modes when particles are dragged left or right', () => {
     for (const delta of [-70, 70]) {
       const drag = beginDrag(1, 400, 300, 0, 'system')
       moveDrag(drag, 400 + delta, 302, 120)
       expect(dragProgress(drag, layout)).toBe(1)
+      expect(Math.sign(dragPhaseOffset(drag, layout))).toBe(Math.sign(delta))
       expect(shouldSwitchMode(drag, layout)).toBe(true)
       expect(isClick(drag)).toBe(false)
     }
@@ -30,6 +32,7 @@ describe('Möbius ring gestures', () => {
     const vertical = beginDrag(2, 400, 300, 0, 'tun')
     moveDrag(vertical, 405, 420, 80)
     expect(shouldSwitchMode(vertical, layout)).toBe(false)
+    expect(dragPhaseOffset(vertical, layout)).toBe(0)
     expect(isClick(vertical)).toBe(false)
   })
 
@@ -37,6 +40,7 @@ describe('Möbius ring gestures', () => {
     const click = beginDrag(1, 400, 300, 0, 'system')
     moveDrag(click, 403, 302, 90)
     expect(isClick(click)).toBe(true)
+    expect(dragPhaseOffset(click, layout)).toBe(0)
     expect(shouldSwitchMode(click, layout)).toBe(false)
 
     moveDrag(click, 430, 302, 140)

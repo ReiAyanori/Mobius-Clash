@@ -59,11 +59,30 @@ export function dragDelta(drag: RingDrag) {
 }
 
 export function dragProgress(drag: RingDrag, layout: RingLayout) {
-  return clamp(Math.abs(dragDelta(drag)) / dragThreshold(layout.width))
+  return isHorizontalDrag(drag)
+    ? clamp(Math.abs(dragDelta(drag)) / dragThreshold(layout.width))
+    : 0
+}
+
+function isHorizontalDrag(drag: RingDrag) {
+  return Math.abs(dragDelta(drag)) >= Math.abs(drag.y - drag.startY)
+}
+
+export function dragPhaseOffset(drag: RingDrag, layout: RingLayout) {
+  if (!isHorizontalDrag(drag)) return 0
+  const delta = dragDelta(drag)
+  const distance = Math.max(0, Math.abs(delta) - CLICK_SLOP)
+  return (
+    Math.sign(delta) *
+    clamp((distance / Math.max(layout.width, 1)) * 1.35, 0, 0.35)
+  )
 }
 
 export function shouldSwitchMode(drag: RingDrag, layout: RingLayout) {
-  return Math.abs(dragDelta(drag)) >= dragThreshold(layout.width)
+  return (
+    isHorizontalDrag(drag) &&
+    Math.abs(dragDelta(drag)) >= dragThreshold(layout.width)
+  )
 }
 
 export function isClick(drag: RingDrag) {

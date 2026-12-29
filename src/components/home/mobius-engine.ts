@@ -2,7 +2,7 @@ import { sampleCurlFlow } from './mobius-flow'
 import {
   beginDrag,
   clamp,
-  dragDelta,
+  dragPhaseOffset,
   dragProgress,
   ease,
   isClick,
@@ -41,8 +41,6 @@ export interface MobiusState {
 const DOTS = 1140
 const SPEED = 0.031
 const TAU = 2 * Math.PI
-const PARALLAX_YAW = 0.16
-const PARALLAX_PITCH = 0.11
 const SPRING = 42
 const DAMPING = 10
 const MAX_OFFSET = 0.22
@@ -255,15 +253,13 @@ export function startMobius(
   let frame = 0
   let previousTime = 0
   let clock = 0
-  let cameraYaw = BASE_YAW
-  let cameraPitch = BASE_PITCH
   let pointer: { x: number; y: number } | null = null
   const mouseWorld = { x: 0, y: 0, z: 0 }
   let mouseStrength = 0
   let gesture: RingDrag | null = null
   let armed = false
-  let dragTarget = 0
-  let dragX = 0
+  let dragPhaseTarget = 0
+  let dragPhaseApplied = 0
   let flowActivity = initial.flowing ? 1 : 0
   let targetWarm = initial.mode === 'tun' ? 1 : 0
   let transition: {
@@ -385,7 +381,7 @@ export function startMobius(
       const zc = dx * view.fx + dy * view.fy + dz * view.fz
       const xc = dx * view.rx + dy * view.ry + dz * view.rz
       const yc = dx * view.ux + dy * view.uy + dz * view.uz
-      const sx = layout.x + (xc / zc - view.centerNX) * view.focal + dragX
+      const sx = layout.x + (xc / zc - view.centerNX) * view.focal
       const sy = layout.y - (yc / zc - view.centerNY) * view.focal
       if (index > 0) {
         const vx = sx - previousX
@@ -425,35 +421,25 @@ export function startMobius(
     const direction = modeDirection(state.mode)
     let activeMotion = false
 
-    const pointerX = pointer
-      ? clamp((pointer.x - layout.x) / (width * 0.5), -1, 1)
-      : 0
-    const pointerY = pointer
-      ? clamp((pointer.y - layout.y) / (height * 0.5), -1, 1)
-      : 0
-    const targetYaw = BASE_YAW + pointerX * PARALLAX_YAW
-    const targetPitch = BASE_PITCH - pointerY * PARALLAX_PITCH
+    // The camera and projected ring stay fixed. A drag advances each particle
+    // along the same closed surface instead of translating the ring.
+    let dragPhaseStep = 0
     if (staticMotion) {
-      cameraYaw = BASE_YAW
-      cameraPitch = BASE_PITCH
+      dragPhaseApplied = dragPhaseTarget
     } else {
-      const cameraResponse = 1 - Math.exp(-dtMs / 240)
-      cameraYaw = mix(cameraYaw, targetYaw, cameraResponse)
-      cameraPitch = mix(cameraPitch, targetPitch, cameraResponse)
-      if (Math.abs(cameraYaw - targetYaw) < 0.0004) cameraYaw = targetYaw
-      else activeMotion = true
-      if (Math.abs(cameraPitch - targetPitch) < 0.0004) {
-        cameraPitch = targetPitch
+      const previousPhase = dragPhaseApplied
+      dragPhaseApplied = mix(
+        dragPhaseApplied,
+        dragPhaseTarget,
+        1 - Math.exp(-dtMs / 65),
+      )
+      if (Math.abs(dragPhaseApplied - dragPhaseTarget) < 0.00005) {
+        dragPhaseApplied = dragPhaseTarget
       } else {
         activeMotion = true
       }
+      dragPhaseStep = dragPhaseApplied - previousPhase
     }
-    setBasis(view, cameraYaw, cameraPitch)
-
-    const dragResponse = 1 - Math.exp(-dtMs / 65)
-    dragX = mix(dragX, dragTarget, dragResponse)
-    if (Math.abs(dragX - dragTarget) < 0.05) dragX = dragTarget
-    else activeMotion = true
 
     const activityTarget = state.flowing ? 1 : 0
     if (staticMotion) {
@@ -515,7 +501,7 @@ export function startMobius(
       } else {
         activeMotion = true
       }
-      dot.u += dot.flow * dt
+      dot.u += dot.flow * dt + dragPhaseStep
       dot.u -= Math.floor(dot.u * 0.5) * 2
 
       const vScale =
@@ -631,7 +617,7 @@ export function startMobius(
       const zc = dx * view.fx + dy * view.fy + dz * view.fz
       const xc = dx * view.rx + dy * view.ry + dz * view.rz
       const yc = dx * view.ux + dy * view.uy + dz * view.uz
-      dot.x = layout.x + (xc / zc - view.centerNX) * view.focal + dragX
+      dot.x = layout.x + (xc / zc - view.centerNX) * view.focal
       dot.y = layout.y - (yc / zc - view.centerNY) * view.focal
       dot.z = zc
 
@@ -726,7 +712,6 @@ export function startMobius(
         transition ||
         activeMotion ||
         gesture ||
-        Math.abs(dragX - dragTarget) > 0.05 ||
         flowActivity > 0.001 ||
         mouseStrength > 0.001)
     ) {
@@ -745,8 +730,7 @@ export function startMobius(
   }
 
   function cancelGesture() {
-    dragTarget = 0
-    armed = false
+    if (gesture) dragPhaseTarget = dragPhaseApplied
     clearGesture()
   }
 
@@ -754,10 +738,10 @@ export function startMobius(
     cancelAnimationFrame(frame)
     frame = 0
     pointer = null
-    dragTarget = 0
-    dragX = 0
-    mouseStrength = 0
     cancelGesture()
+    dragPhaseTarget = 0
+    dragPhaseApplied = 0
+    mouseStrength = 0
     delete host.dataset.ringHover
   }
 
@@ -796,7 +780,9 @@ export function startMobius(
     event.preventDefault()
     gesture = beginDrag(event.pointerId, x, y, event.timeStamp, state.mode)
     armed = false
-    dragTarget = 0
+    dragPhaseTarget = 0
+    dragPhaseApplied = 0
+    pointer = null
     delete host.dataset.ringHover
     host.dataset.ringDrag = 'active'
     wake()
@@ -813,11 +799,8 @@ export function startMobius(
         return
       }
       moveDrag(gesture, position.x, position.y, event.timeStamp)
-      const delta = dragDelta(gesture)
-      const limit = layout.width * 0.11
-      const offset = clamp(delta, -limit, limit)
+      dragPhaseTarget = dragPhaseOffset(gesture, layout)
       armed = shouldSwitchMode(gesture, layout)
-      dragTarget = armed ? offset * 1.12 : offset
       host.dataset.ringDrag = armed ? 'armed' : 'active'
       wake()
       return
@@ -840,8 +823,11 @@ export function startMobius(
       event.type === 'pointerup' && !state.pending && available()
     const switchMode = canCommit && shouldSwitchMode(current, layout)
     const click = canCommit && isClick(current)
-    dragTarget = 0
-    armed = false
+    // Keep the phase reached on release; never snap the particles backwards.
+    dragPhaseTarget =
+      canCommit && !click
+        ? dragPhaseOffset(current, layout)
+        : dragPhaseApplied
     clearGesture()
     pointer =
       event.type === 'pointerup' &&
