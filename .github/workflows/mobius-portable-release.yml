@@ -1,6 +1,12 @@
 name: Mobius Windows portable release
 
 on:
+  push:
+    branches: [dev]
+    paths:
+      - '.github/workflows/mobius-portable-release.yml'
+      - 'package.json'
+      - 'src-tauri/tauri.conf.json'
   workflow_dispatch:
     inputs:
       publish:
@@ -18,7 +24,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.repository == 'ReiAyanori/Mobius-Clash' && github.ref == 'refs/heads/dev'
+    if: github.repository == 'ReiAyanori/Mobius-Clash' && github.ref == 'refs/heads/dev' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publish portable]'))
     runs-on: windows-2025
     timeout-minutes: 60
     outputs:
@@ -152,7 +158,7 @@ jobs:
           compression-level: 0
 
   publish:
-    if: inputs.publish == true
+    if: (github.event_name == 'workflow_dispatch' && inputs.publish == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish portable]'))
     needs: build
     runs-on: ubuntu-latest
     permissions:
