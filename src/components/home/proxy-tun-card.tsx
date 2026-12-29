@@ -1,247 +1,185 @@
-import {
-  ComputerRounded,
-  TroubleshootRounded,
-  HelpOutlineRounded,
-  SvgIconComponent,
-} from '@mui/icons-material'
-import {
-  Box,
-  Typography,
-  Stack,
-  Paper,
-  Tooltip,
-  alpha,
-  useTheme,
-  Fade,
-} from '@mui/material'
-import { useState, useMemo, useCallback, memo, FC } from 'react'
+import { HelpOutlineRounded } from '@mui/icons-material'
+import { Box, ButtonBase, Tooltip, Typography, useTheme } from '@mui/material'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { ConnectTime } from '@/components/home/connect-time'
+import { QuickNode } from '@/components/home/current-proxy-card'
+import { Mobius } from '@/components/home/mobius'
+import type { ProxyMode } from '@/components/home/mobius-motion'
 import ProxyControlSwitches from '@/components/shared/proxy-control-switches'
 import { useSystemProxyState } from '@/hooks/use-system-proxy-state'
 import { useSystemState } from '@/hooks/use-system-state'
 import { useVerge } from '@/hooks/use-verge'
+import { patchVergeConfig } from '@/services/cmds'
+import { mutate } from '@/services/mutate'
 import { showNotice } from '@/services/notice-service'
+import { revalidateQuery } from '@/services/query-client'
 
 const LOCAL_STORAGE_TAB_KEY = 'clash-verge-proxy-active-tab'
 
-interface TabButtonProps {
-  isActive: boolean
-  onClick: () => void
-  icon: SvgIconComponent
-  label: string
-  hasIndicator?: boolean
+function saveMode(mode: ProxyMode) {
+  localStorage.setItem(LOCAL_STORAGE_TAB_KEY, mode)
 }
 
-const TabButton: FC<TabButtonProps> = memo(
-  ({ isActive, onClick, icon: Icon, label, hasIndicator = false }) => (
-    <Paper
-      elevation={isActive ? 2 : 0}
-      onClick={onClick}
-      sx={{
-        cursor: 'pointer',
-        px: 2,
-        py: 1,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 1,
-        bgcolor: isActive ? 'primary.main' : 'background.paper',
-        color: isActive ? 'primary.contrastText' : 'text.primary',
-        borderRadius: 1.5,
-        flex: 1,
-        maxWidth: 160,
-        transition: 'all 0.2s ease-in-out',
-        position: 'relative',
-        '&:hover': {
-          transform: 'translateY(-1px)',
-          boxShadow: 1,
-        },
-        '&:after': isActive
-          ? {
-              content: '""',
-              position: 'absolute',
-              bottom: -9,
-              left: '50%',
-              width: 2,
-              height: 9,
-              bgcolor: 'primary.main',
-              transform: 'translateX(-50%)',
-            }
-          : {},
-      }}
-    >
-      <Icon fontSize="small" />
-      <Typography variant="body2" sx={{ fontWeight: isActive ? 600 : 400 }}>
-        {label}
-      </Typography>
-      {hasIndicator && (
-        <Box
-          sx={{
-            width: 8,
-            height: 8,
-            borderRadius: '50%',
-            bgcolor: isActive ? '#fff' : 'success.main',
-            position: 'absolute',
-            top: 8,
-            right: 8,
-          }}
-        />
-      )}
-    </Paper>
-  ),
-)
-
-interface TabDescriptionProps {
-  description: string
-  tooltipTitle: string
-}
-
-const TabDescription: FC<TabDescriptionProps> = memo(
-  ({ description, tooltipTitle }) => (
-    <Fade in={true} timeout={200}>
-      <Typography
-        variant="caption"
-        component="div"
-        sx={{
-          width: '95%',
-          textAlign: 'center',
-          color: 'text.secondary',
-          p: 0.8,
-          borderRadius: 1,
-          borderColor: 'primary.main',
-          borderWidth: 1,
-          borderStyle: 'solid',
-          backgroundColor: 'background.paper',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 0.5,
-          wordBreak: 'break-word',
-          hyphens: 'auto',
-        }}
-      >
-        {description}
-        <Tooltip title={tooltipTitle}>
-          <HelpOutlineRounded
-            sx={{ fontSize: 14, opacity: 0.7, flexShrink: 0 }}
-          />
-        </Tooltip>
-      </Typography>
-    </Fade>
-  ),
-)
-
-export const ProxyTunCard: FC = () => {
-  const { t } = useTranslation()
+export const ProxyTunCard = ({
+  paused,
+  actionsContainer,
+}: {
+  paused: boolean
+  actionsContainer: HTMLElement | null
+}) => {
+  const { t, i18n } = useTranslation()
   const theme = useTheme()
-  const [activeTab, setActiveTab] = useState<string>(
-    () => localStorage.getItem(LOCAL_STORAGE_TAB_KEY) || 'system',
+  const [preferred, setPreferred] = useState<ProxyMode>(() =>
+    localStorage.getItem(LOCAL_STORAGE_TAB_KEY) === 'tun' ? 'tun' : 'system',
   )
-
+  const [switchingFrom, setSwitchingFrom] = useState<ProxyMode | null>(null)
+  const [powerBusy, setPowerBusy] = useState(false)
+  const modePendingRef = useRef(false)
+  const powerPendingRef = useRef(false)
   const { verge } = useVerge()
   const { isTunModeAvailable } = useSystemState()
-  // Display the observed OS state, not the requested configuration.
-  const { indicator: systemProxyIndicator } = useSystemProxyState()
+  const { indicator: system, invalidateProxyState } = useSystemProxyState()
+  const tun = Boolean(verge?.enable_tun_mode && isTunModeAvailable)
+  const actualMode = tun ? 'tun' : system ? 'system' : null
+  const mode = switchingFrom ?? actualMode ?? preferred
+  const pending = switchingFrom !== null || powerBusy
 
-  const { enable_tun_mode } = verge ?? {}
+  if (actualMode && !switchingFrom && preferred !== actualMode) {
+    setPreferred(actualMode)
+  }
+  useEffect(() => saveMode(preferred), [preferred])
 
-  const handleError = (err: unknown) => {
-    showNotice.error(err)
+  const selectMode = async (target: ProxyMode) => {
+    if (target === mode || modePendingRef.current || powerPendingRef.current)
+      return
+    if (!actualMode) {
+      setPreferred(target)
+      return
+    }
+    if (target === 'tun' && !isTunModeAvailable) {
+      showNotice.error(
+        t('home.components.proxyTun.status.tunModeServiceRequired'),
+      )
+      return
+    }
+
+    modePendingRef.current = true
+    setSwitchingFrom(actualMode)
+    try {
+      await mutate(
+        () =>
+          patchVergeConfig({
+            enable_tun_mode: target === 'tun',
+            enable_system_proxy: target === 'system',
+          }),
+        { id: 'patch-verge-config', errorNotice: false },
+      )
+    } catch (error) {
+      showNotice.error(error)
+    } finally {
+      await Promise.allSettled([
+        revalidateQuery(['getVergeConfig']),
+        invalidateProxyState(),
+      ])
+      modePendingRef.current = false
+      setSwitchingFrom(null)
+    }
   }
 
-  const handleSystemTabClick = useCallback(() => {
-    setActiveTab('system')
-    localStorage.setItem(LOCAL_STORAGE_TAB_KEY, 'system')
+  const trackPower = useCallback((busy: boolean) => {
+    powerPendingRef.current = busy
+    setPowerBusy(busy)
   }, [])
 
-  const handleTunTabClick = useCallback(() => {
-    setActiveTab('tun')
-    localStorage.setItem(LOCAL_STORAGE_TAB_KEY, 'tun')
-  }, [])
+  const systemLabel = t('settings.sections.system.toggles.systemProxy')
+  const tunLabel = t('settings.sections.system.toggles.tunMode')
+  const language = i18n.resolvedLanguage ?? i18n.language
+  const simplified = language === 'zh' || language === 'zh-CN'
+  const traditional = language === 'zhtw' || language === 'zh-TW'
+  const regularLabel = simplified || traditional ? '普通代理' : systemLabel
+  const ringTunLabel = simplified || traditional ? 'TUN 模式' : tunLabel
 
-  const tabDescription = useMemo(() => {
-    if (activeTab === 'system') {
-      return {
-        text: systemProxyIndicator
-          ? t('home.components.proxyTun.status.systemProxyEnabled')
-          : t('home.components.proxyTun.status.systemProxyDisabled'),
-        tooltip: t('home.components.proxyTun.tooltips.systemProxy'),
-      }
-    } else {
-      return {
-        text: !isTunModeAvailable
-          ? t('home.components.proxyTun.status.tunModeServiceRequired')
-          : enable_tun_mode
-            ? t('home.components.proxyTun.status.tunModeEnabled')
-            : t('home.components.proxyTun.status.tunModeDisabled'),
-        tooltip: t('home.components.proxyTun.tooltips.tunMode'),
-      }
-    }
-  }, [activeTab, systemProxyIndicator, enable_tun_mode, isTunModeAvailable, t])
+  const description =
+    mode === 'system'
+      ? system
+        ? t('home.components.proxyTun.status.systemProxyEnabled')
+        : t('home.components.proxyTun.status.systemProxyDisabled')
+      : !isTunModeAvailable
+        ? t('home.components.proxyTun.status.tunModeServiceRequired')
+        : tun
+          ? t('home.components.proxyTun.status.tunModeEnabled')
+          : t('home.components.proxyTun.status.tunModeDisabled')
+  const tooltip =
+    mode === 'system'
+      ? t('home.components.proxyTun.tooltips.systemProxy')
+      : t('home.components.proxyTun.tooltips.tunMode')
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{
-          display: 'flex',
-          justifyContent: 'center',
-          position: 'relative',
-          zIndex: 2,
-        }}
-      >
-        <TabButton
-          isActive={activeTab === 'system'}
-          onClick={handleSystemTabClick}
-          icon={ComputerRounded}
-          label={t('settings.sections.system.toggles.systemProxy')}
-          hasIndicator={systemProxyIndicator}
-        />
-        <TabButton
-          isActive={activeTab === 'tun'}
-          onClick={handleTunTabClick}
-          icon={TroubleshootRounded}
-          label={t('settings.sections.system.toggles.tunMode')}
-          hasIndicator={enable_tun_mode! && isTunModeAvailable}
-        />
-      </Stack>
+    <Box
+      component="section"
+      aria-label={t('home.page.cards.networkSettings')}
+      data-proxy-mode={mode}
+      className="home-dashboard__network"
+    >
+      <Mobius
+        paused={paused}
+        mode={mode}
+        flowing={actualMode !== null || switchingFrom !== null}
+        pending={pending}
+        dark={theme.palette.mode === 'dark'}
+        onReverse={() => void selectMode(mode === 'tun' ? 'system' : 'tun')}
+      />
 
-      <Box
-        sx={{
-          width: '100%',
-          my: 1,
-          position: 'relative',
-          display: 'flex',
-          justifyContent: 'center',
-          overflow: 'visible',
-        }}
-      >
-        <TabDescription
-          description={tabDescription.text}
-          tooltipTitle={tabDescription.tooltip}
+      <div className="connection-status">
+        <Typography component="div" className="connection-status__description">
+          <span role="status">{description.split(/[,，]/, 1)[0]}</span>
+          <Tooltip title={description + ' ' + tooltip}>
+            <HelpOutlineRounded
+              sx={{ fontSize: 14, opacity: 0.7, flexShrink: 0 }}
+            />
+          </Tooltip>
+        </Typography>
+        <ConnectTime
+          system={system}
+          tun={tun}
+          selected={mode}
+          paused={paused}
         />
-      </Box>
-
-      <Box
-        sx={{
-          mt: 0,
-          p: 1,
-          bgcolor: alpha(theme.palette.primary.main, 0.04),
-          borderRadius: 2,
-        }}
+      </div>
+      <ProxyControlSwitches
+        onError={showNotice.error}
+        label={mode === 'system' ? systemLabel : tunLabel}
+        noRightPadding
+        powerControl
+        powerBlocked={switchingFrom !== null}
+        onPowerPending={trackPower}
+        actionsContainer={actionsContainer}
+      />
+      <div
+        className="home-modes"
+        role="group"
+        aria-label={t('home.page.cards.proxyMode')}
+        aria-busy={pending}
       >
-        <ProxyControlSwitches
-          onError={handleError}
-          label={
-            activeTab === 'system'
-              ? t('settings.sections.system.toggles.systemProxy')
-              : t('settings.sections.system.toggles.tunMode')
-          }
-          noRightPadding={true}
-        />
-      </Box>
+        <ButtonBase
+          aria-pressed={mode === 'system'}
+          aria-disabled={pending}
+          onClick={() => void selectMode('system')}
+        >
+          {regularLabel}
+        </ButtonBase>
+        <span aria-hidden="true">/</span>
+        <ButtonBase
+          aria-pressed={mode === 'tun'}
+          aria-disabled={pending}
+          onClick={() => void selectMode('tun')}
+        >
+          {ringTunLabel}
+        </ButtonBase>
+      </div>
+      <QuickNode />
     </Box>
   )
 }

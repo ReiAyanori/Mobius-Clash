@@ -210,6 +210,10 @@
         }
       },
       "theme": {
+        "preview": "Preview",
+        "manualColors": "Manual colors",
+        "customization": "Typography and CSS",
+        "invalidColor": "Enter a supported color such as #007AFF.",
         "title": "테마 설정",
         "fields": {
           "primaryColor": "기본 색상",

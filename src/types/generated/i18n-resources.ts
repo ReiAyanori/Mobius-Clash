@@ -836,6 +836,7 @@ export interface TranslationResources {
             actions: {
               editCss: string
             }
+            customization: string
             dialogs: {
               editCssTitle: string
             }
@@ -851,6 +852,9 @@ export interface TranslationResources {
               successColor: string
               warningColor: string
             }
+            invalidColor: string
+            manualColors: string
+            preview: string
             title: string
           }
         }

@@ -86,15 +86,19 @@ const ProfileDetails = ({
 
   return (
     <Box>
-      <Stack spacing={2}>
+      <div className="home-profile__source">
         {current.url && (
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          <Stack
+            direction="row"
+            spacing={0.75}
+            sx={{ alignItems: 'center', minWidth: 0 }}
+          >
             <DnsOutlined fontSize="small" color="action" />
             <Typography
               variant="body2"
               color="text.secondary"
               noWrap
-              sx={{ display: 'flex', alignItems: 'center' }}
+              sx={{ display: 'flex', alignItems: 'center', minWidth: 0 }}
             >
               <span style={{ flexShrink: 0 }}>{t('shared.labels.from')}: </span>
               {current.home ? (
@@ -155,7 +159,7 @@ const ProfileDetails = ({
         )}
 
         {current.updated && (
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
             <UpdateOutlined
               fontSize="small"
               color="action"
@@ -178,53 +182,53 @@ const ProfileDetails = ({
             </Typography>
           </Stack>
         )}
+      </div>
 
-        {current.extra && (
-          <>
+      {current.extra && (
+        <div className="home-profile__metrics">
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <SpeedOutlined fontSize="small" color="action" />
+            <Typography variant="body2" color="text.secondary">
+              {t('shared.labels.usedTotal')}:{' '}
+              <Box component="span" sx={{ fontWeight: 'medium' }}>
+                {parseTraffic(usedTraffic)} /{' '}
+                {parseTraffic(current.extra.total)}
+              </Box>
+            </Typography>
+          </Stack>
+
+          {current.extra.expire > 0 && (
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <SpeedOutlined fontSize="small" color="action" />
+              <EventOutlined fontSize="small" color="action" />
               <Typography variant="body2" color="text.secondary">
-                {t('shared.labels.usedTotal')}:{' '}
+                {t('shared.labels.expireTime')}:{' '}
                 <Box component="span" sx={{ fontWeight: 'medium' }}>
-                  {parseTraffic(usedTraffic)} /{' '}
-                  {parseTraffic(current.extra.total)}
+                  {parseExpire(current.extra.expire)}
                 </Box>
               </Typography>
             </Stack>
+          )}
 
-            {current.extra.expire > 0 && (
-              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                <EventOutlined fontSize="small" color="action" />
-                <Typography variant="body2" color="text.secondary">
-                  {t('shared.labels.expireTime')}:{' '}
-                  <Box component="span" sx={{ fontWeight: 'medium' }}>
-                    {parseExpire(current.extra.expire)}
-                  </Box>
-                </Typography>
-              </Stack>
-            )}
-
-            <Box sx={{ mt: 1 }}>
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{ mb: 0.5, display: 'block' }}
-              >
-                {trafficPercentage}%
-              </Typography>
-              <LinearProgress
-                variant="determinate"
-                value={trafficPercentage}
-                sx={{
-                  height: 8,
-                  borderRadius: 4,
-                  backgroundColor: alpha(theme.palette.primary.main, 0.12),
-                }}
-              />
-            </Box>
-          </>
-        )}
-      </Stack>
+          <Box className="home-profile__usage">
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ mb: 0.5, display: 'block' }}
+            >
+              {trafficPercentage}%
+            </Typography>
+            <LinearProgress
+              variant="determinate"
+              value={trafficPercentage}
+              sx={{
+                height: 4,
+                borderRadius: 4,
+                backgroundColor: alpha(theme.palette.primary.main, 0.12),
+              }}
+            />
+          </Box>
+        </div>
+      )}
     </Box>
   )
 }
@@ -239,7 +243,7 @@ const EmptyProfile = ({ onClick }: { onClick: () => void }) => {
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        py: 2.4,
+        py: 1,
         cursor: 'pointer',
         '&:hover': { bgcolor: 'action.hover' },
         borderRadius: 2,
@@ -247,7 +251,7 @@ const EmptyProfile = ({ onClick }: { onClick: () => void }) => {
       onClick={onClick}
     >
       <CloudUploadOutlined
-        sx={{ fontSize: 60, color: 'primary.main', mb: 2 }}
+        sx={{ fontSize: 28, color: 'primary.main', mb: 0.5 }}
       />
       <Typography variant="h6" gutterBottom>
         {t('profiles.page.actions.import')} {t('profiles.page.title')}
@@ -339,7 +343,7 @@ export const HomeProfileCard = ({
 
     return (
       <Button
-        variant="outlined"
+        variant="text"
         size="small"
         onClick={goToProfiles}
         endIcon={<StorageOutlined fontSize="small" />}

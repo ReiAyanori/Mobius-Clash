@@ -210,6 +210,10 @@
         }
       },
       "theme": {
+        "preview": "預覽",
+        "manualColors": "手動配色",
+        "customization": "字型與 CSS",
+        "invalidColor": "請輸入支援的色彩，例如 #007AFF。",
         "title": "主題設定",
         "fields": {
           "primaryColor": "主要顏色",

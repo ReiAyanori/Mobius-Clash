@@ -1,4 +1,4 @@
-import { Box, Typography, alpha, useTheme } from '@mui/material'
+import { Box, Typography, useTheme } from '@mui/material'
 import { forwardRef, ReactNode } from 'react'
 
 interface EnhancedCardProps {
@@ -25,7 +25,6 @@ export const EnhancedCard = forwardRef<HTMLElement, EnhancedCardProps>(
     ref,
   ) => {
     const theme = useTheme()
-    const isDark = theme.palette.mode === 'dark'
 
     const titleTruncateStyle = {
       minWidth: 0,
@@ -42,20 +41,21 @@ export const EnhancedCard = forwardRef<HTMLElement, EnhancedCardProps>(
           height: '100%',
           display: 'flex',
           flexDirection: 'column',
-          borderRadius: 2,
-          backgroundColor: isDark ? '#282a36' : '#ffffff',
+          minWidth: 0,
+          borderRadius: 2.5,
+          backgroundColor: 'var(--home-surface)',
         }}
         ref={ref}
       >
         <Box
           sx={{
-            px: 2,
+            px: 1.5,
             py: 1,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            borderBottom: 1,
-            borderColor: 'divider',
+            flexWrap: 'wrap',
+            gap: 0.5,
           }}
         >
           <Box
@@ -63,7 +63,7 @@ export const EnhancedCard = forwardRef<HTMLElement, EnhancedCardProps>(
               display: 'flex',
               alignItems: 'center',
               minWidth: 0,
-              flex: 1,
+              flex: '1 1 120px',
               overflow: 'hidden',
             }}
           >
@@ -72,12 +72,10 @@ export const EnhancedCard = forwardRef<HTMLElement, EnhancedCardProps>(
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderRadius: 1.5,
-                width: 38,
-                height: 38,
-                mr: 1.5,
+                width: 26,
+                height: 26,
+                mr: 1,
                 flexShrink: 0,
-                backgroundColor: alpha(theme.palette[iconColor].main, 0.12),
                 color: theme.palette[iconColor].main,
               }}
             >
@@ -90,7 +88,7 @@ export const EnhancedCard = forwardRef<HTMLElement, EnhancedCardProps>(
                   sx={{
                     ...titleTruncateStyle,
                     fontWeight: 'medium',
-                    fontSize: 18,
+                    fontSize: 15,
                   }}
                   title={title}
                 >
@@ -101,14 +99,15 @@ export const EnhancedCard = forwardRef<HTMLElement, EnhancedCardProps>(
               )}
             </Box>
           </Box>
-          {action && <Box sx={{ ml: 2, flexShrink: 0 }}>{action}</Box>}
+          {action && <Box sx={{ ml: 'auto', minWidth: 0 }}>{action}</Box>}
         </Box>
         <Box
           sx={{
             flex: 1,
             display: 'flex',
             flexDirection: 'column',
-            p: noContentPadding ? 0 : 2,
+            p: noContentPadding ? 0 : 1.5,
+            pt: 0,
             ...(minHeight && { minHeight }),
           }}
         >

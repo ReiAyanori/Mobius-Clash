@@ -1,5 +1,7 @@
-import { Button, ButtonGroup } from '@mui/material'
+import { MenuItem, Select } from '@mui/material'
 import { useTranslation } from 'react-i18next'
+
+const modes = ['light', 'dark', 'system'] as const
 
 type ThemeValue = IVergeConfig['theme_mode']
 
@@ -8,24 +10,28 @@ interface Props {
   onChange?: (value: ThemeValue) => void
 }
 
-export const ThemeModeSwitch = (props: Props) => {
-  const { value, onChange } = props
+export const ThemeModeSwitch = ({ value, onChange }: Props) => {
   const { t } = useTranslation()
 
-  const modes = ['light', 'dark', 'system'] as const
-
   return (
-    <ButtonGroup size="small" sx={{ my: '4px' }}>
+    <Select
+      size="small"
+      value={value ?? 'system'}
+      inputProps={{
+        'aria-label': t('settings.components.verge.basic.fields.themeMode'),
+      }}
+      onChange={(event) => onChange?.(event.target.value as ThemeValue)}
+      sx={{
+        minWidth: 128,
+        '& .MuiSelect-select:focus-visible ~ .MuiOutlinedInput-notchedOutline':
+          { borderColor: 'primary.main', borderWidth: 2 },
+      }}
+    >
       {modes.map((mode) => (
-        <Button
-          key={mode}
-          variant={mode === value ? 'contained' : 'outlined'}
-          onClick={() => onChange?.(mode)}
-          sx={{ textTransform: 'capitalize' }}
-        >
+        <MenuItem key={mode} value={mode}>
           {t(`settings.sections.appearance.${mode}`)}
-        </Button>
+        </MenuItem>
       ))}
-    </ButtonGroup>
+    </Select>
   )
 }

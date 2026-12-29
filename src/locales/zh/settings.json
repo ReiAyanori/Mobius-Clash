@@ -210,6 +210,10 @@
         }
       },
       "theme": {
+        "preview": "预览",
+        "manualColors": "手动配色",
+        "customization": "字体与 CSS",
+        "invalidColor": "请输入受支持的颜色，例如 #007AFF。",
         "title": "主题设置",
         "fields": {
           "primaryColor": "主要颜色",

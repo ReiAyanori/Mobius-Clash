@@ -19,6 +19,7 @@ import {
   Chip,
   ClickAwayListener,
   IconButton,
+  Menu,
   MenuItem,
   MenuList,
   Paper,
@@ -27,7 +28,6 @@ import {
   Tooltip,
   Typography,
   alpha,
-  useTheme,
 } from '@mui/material'
 import { useLockFn } from 'ahooks'
 import {
@@ -57,6 +57,7 @@ import {
   useRulesData,
 } from '@/providers/app-data-context'
 import delayManager from '@/services/delay'
+import { showNotice } from '@/services/notice-service'
 import {
   findCurrentGroupMember,
   getRecord,
@@ -638,7 +639,6 @@ const PersistentProxySelect = ({
 export const CurrentProxyCard = () => {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const theme = useTheme()
   const { proxyView } = useProxiesData()
   const { rules } = useRulesData()
   const { clashConfig } = useClashConfigData()
@@ -1027,7 +1027,14 @@ export const CurrentProxyCard = () => {
       }
       iconColor={currentProxy ? 'primary' : undefined}
       action={
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 0.5,
+          }}
+        >
           <Tooltip
             title={t('home.components.currentProxy.actions.refreshDelay')}
           >
@@ -1056,7 +1063,7 @@ export const CurrentProxyCard = () => {
             </IconButton>
           </Tooltip>
           <Button
-            variant="outlined"
+            variant="text"
             size="small"
             onClick={goToProxies}
             sx={{ borderRadius: 1.5 }}
@@ -1076,11 +1083,11 @@ export const CurrentProxyCard = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              p: 1,
-              mb: 2,
-              borderRadius: 1,
-              bgcolor: alpha(theme.palette.primary.main, 0.05),
-              border: `1px solid ${alpha(theme.palette.primary.main, 0.1)}`,
+              px: 1.25,
+              py: 0.75,
+              mb: 1,
+              borderRadius: 2,
+              bgcolor: 'var(--home-selected)',
             }}
           >
             <Box sx={{ minWidth: 0, flex: 1 }}>
@@ -1147,7 +1154,7 @@ export const CurrentProxyCard = () => {
               />
             )}
           </Box>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <PersistentSelect
               label={t(
                 selectedEntry?.ruleCount
@@ -1255,5 +1262,109 @@ export const CurrentProxyCard = () => {
         </Box>
       )}
     </EnhancedCard>
+  )
+}
+
+export function QuickNode() {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const {
+    proxyView: view,
+    isProxyViewPending,
+    isProxyViewError,
+  } = useProxiesData()
+  const { clashConfig } = useClashConfigData()
+  const { refreshProxy } = useAppRefreshers()
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const { select } = useProxySelection({
+    onError: (error) => {
+      showNotice.error(error)
+      void refreshProxy().catch(console.error)
+    },
+  })
+  const mode = clashConfig?.mode?.toLowerCase()
+  const entry =
+    mode === 'global'
+      ? view?.global
+      : view?.groups.find(
+          (g) => !g.hidden && SELECTABLE_GROUP_TYPES.includes(g.type),
+        )
+  const leaf =
+    entry && view && mode !== 'direct'
+      ? resolveChain(view, entry).at(-1)
+      : undefined
+  const group = leaf?.group
+  const current = leaf?.current?.member.ref.name
+  const label = t('home.components.currentProxy.labels.proxy')
+  const title = isProxyViewError
+    ? t('shared.feedback.errors.unexpected')
+    : isProxyViewPending
+      ? t('shared.statuses.loading')
+      : mode === 'direct'
+        ? 'DIRECT'
+        : current ||
+          group?.name ||
+          t('home.components.currentProxy.labels.noActiveNode')
+  const more = () => {
+    setAnchor(null)
+    void navigate('/proxies')
+  }
+  return (
+    <>
+      <ButtonBase
+        className="quick-node glass"
+        aria-label={label + ' ' + title}
+        aria-haspopup="menu"
+        aria-expanded={!!anchor}
+        onClick={(event) =>
+          group?.members.length ? setAnchor(event.currentTarget) : more()
+        }
+      >
+        <SignalGood fontSize="small" />
+        <span>{title}</span>
+        <ChevronRight fontSize="small" />
+      </ButtonBase>
+      <Menu
+        anchorEl={anchor}
+        open={!!anchor}
+        onClose={() => setAnchor(null)}
+        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+        transformOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        slotProps={{
+          paper: {
+            sx: {
+              maxHeight: '60vh',
+              maxWidth: '85vw',
+              minWidth: 260,
+              borderRadius: 3,
+            },
+          },
+          list: { 'aria-label': label },
+        }}
+      >
+        {anchor &&
+          view &&
+          group?.members.map((ref, i) => {
+            const member = resolveMember(view, ref)
+            return (
+              <MenuItem
+                key={optionValue(i, member)}
+                disabled={!isInteractableMember(member)}
+                selected={leaf?.current?.memberIndex === i}
+                onClick={() => {
+                  setAnchor(null)
+                  select(group.name, ref.name, group.fixed)
+                }}
+              >
+                {ref.name}
+              </MenuItem>
+            )
+          })}
+        <MenuItem divider onClick={more}>
+          {t('layout.components.navigation.tabs.proxies')}
+          <ChevronRight />
+        </MenuItem>
+      </Menu>
+    </>
   )
 }

@@ -47,50 +47,25 @@ export const ClashModeCard = () => {
 
   const buttonStyles = (mode: ClashMode) => ({
     cursor: 'pointer',
-    px: 2,
-    py: 1.2,
+    px: 1,
+    py: 0.75,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 1,
-    bgcolor: mode === currentMode ? 'primary.main' : 'background.paper',
-    color: mode === currentMode ? 'primary.contrastText' : 'text.primary',
-    borderRadius: 1.5,
-    transition: 'all 0.2s ease-in-out',
-    position: 'relative',
-    overflow: 'visible',
+    gap: 0.5,
+    bgcolor: mode === currentMode ? 'var(--home-selected)' : 'transparent',
+    color: 'text.primary',
+    borderRadius: 2,
+    transition: 'background-color 0.2s ease',
     '&:hover': {
-      transform: 'translateY(-1px)',
-      boxShadow: 1,
+      bgcolor: 'var(--home-selected)',
     },
-    '&:active': {
-      transform: 'translateY(1px)',
-    },
-    '&::after':
-      mode === currentMode
-        ? {
-            content: '""',
-            position: 'absolute',
-            bottom: -16,
-            left: '50%',
-            width: 2,
-            height: 16,
-            bgcolor: 'primary.main',
-            transform: 'translateX(-50%)',
-          }
-        : {},
   })
 
   const descriptionStyles = {
-    width: '95%',
     textAlign: 'center',
     color: 'text.secondary',
     p: 0.8,
-    borderRadius: 1,
-    borderColor: 'primary.main',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    backgroundColor: 'background.paper',
     wordBreak: 'break-word',
     hyphens: 'auto',
   }
@@ -99,25 +74,23 @@ export const ClashModeCard = () => {
     <Box sx={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
       <Stack
         direction="row"
-        spacing={1}
         sx={{
           display: 'flex',
           justifyContent: 'center',
-          py: 1,
-          position: 'relative',
-          zIndex: 2,
+          flexWrap: 'wrap',
+          gap: 0.5,
         }}
       >
         {CLASH_MODES.map((mode) => (
           <Paper
             key={mode}
-            elevation={mode === currentMode ? 2 : 0}
+            elevation={0}
             onClick={() => onChangeMode(mode)}
             sx={buttonStyles(mode)}
           >
             {MODE_ICONS[mode]}
             <Typography
-              variant="body2"
+              variant="caption"
               sx={{
                 textTransform: 'capitalize',
                 fontWeight: mode === currentMode ? 600 : 400,
@@ -132,11 +105,8 @@ export const ClashModeCard = () => {
       <Box
         sx={{
           width: '100%',
-          my: 1,
-          position: 'relative',
           display: 'flex',
           justifyContent: 'center',
-          overflow: 'visible',
         }}
       >
         <Typography variant="caption" component="div" sx={descriptionStyles}>

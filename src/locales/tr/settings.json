@@ -210,6 +210,10 @@
         }
       },
       "theme": {
+        "preview": "Preview",
+        "manualColors": "Manual colors",
+        "customization": "Typography and CSS",
+        "invalidColor": "Enter a supported color such as #007AFF.",
         "title": "Tema Ayarı",
         "fields": {
           "primaryColor": "Ana Renk",

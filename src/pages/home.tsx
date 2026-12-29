@@ -1,5 +1,4 @@
 import {
-  DnsOutlined,
   HelpOutlineRounded,
   HistoryEduOutlined,
   RouterOutlined,
@@ -17,21 +16,18 @@ import {
   FormControlLabel,
   FormGroup,
   Grid,
-  IconButton,
   Skeleton,
-  Tooltip,
 } from '@mui/material'
 import { useLockFn } from 'ahooks'
 import { Suspense, lazy, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useOutletContext } from 'react-router'
 
-import { BasePage } from '@/components/base'
 import { ClashModeCard } from '@/components/home/clash-mode-card'
 import { CurrentProxyCard } from '@/components/home/current-proxy-card'
 import { EnhancedCard } from '@/components/home/enhanced-card'
 import { EnhancedTrafficStats } from '@/components/home/enhanced-traffic-stats'
 import { HomeProfileCard } from '@/components/home/home-profile-card'
-import { ProxyTunCard } from '@/components/home/proxy-tun-card'
 import { useProfiles } from '@/hooks/use-profiles'
 import { useVerge } from '@/hooks/use-verge'
 import { entry_lightweight_mode } from '@/services/cmds'
@@ -131,7 +127,7 @@ const HomeSettingsDialog = ({
 
   return (
     <Dialog open onClose={onClose} maxWidth="xs" fullWidth>
-      <DialogTitle>{t('home.page.settings.title')}</DialogTitle>
+      <DialogTitle>{t('settings.components.verge.layout.title')}</DialogTitle>
       <DialogContent>
         <FormGroup>
           <FormControlLabel
@@ -227,7 +223,9 @@ const HomeSettingsDialog = ({
   )
 }
 
-const HomePage = () => {
+const NetworkTools = () => {
+  const setProxyActions =
+    useOutletContext<(element: HTMLDivElement | null) => void>()
   const { t } = useTranslation()
   const { verge } = useVerge()
   const { current, mutateProfiles } = useProfiles()
@@ -248,29 +246,16 @@ const HomePage = () => {
   }, [])
 
   const renderCard = useCallback(
-    (cardKey: string, component: React.ReactNode, size: number = 6) => {
+    (cardKey: string, component: React.ReactNode) => {
       if (!homeCards[cardKey]) return null
 
       return (
-        <Grid size={size} key={cardKey}>
+        <Grid size={6} key={cardKey}>
           {component}
         </Grid>
       )
     },
     [homeCards],
-  )
-
-  const criticalCards = useMemo(
-    () => [
-      renderCard(
-        'profile',
-        <HomeProfileCard current={current} onProfileUpdated={mutateProfiles} />,
-      ),
-      renderCard('proxy', <CurrentProxyCard />),
-      renderCard('network', <NetworkSettingsCard />),
-      renderCard('mode', <ClashModeEnhancedCard />),
-    ],
-    [current, mutateProfiles, renderCard],
   )
 
   const nonCriticalCards = useMemo(
@@ -284,7 +269,6 @@ const HomePage = () => {
         >
           <EnhancedTrafficStats />
         </EnhancedCard>,
-        12,
       ),
       renderCard(
         'test',
@@ -314,43 +298,39 @@ const HomePage = () => {
     [t, renderCard],
   )
   return (
-    <BasePage
-      title={t('home.page.title')}
-      contentStyle={{ padding: 2 }}
-      header={
-        <Box sx={{ display: 'flex', alignItems: 'center' }}>
-          <Tooltip title={t('home.page.tooltips.lightweightMode')} arrow>
-            <IconButton
-              onClick={async () =>
-                await mutate(() => entry_lightweight_mode(), {
-                  id: 'entry-lightweight-mode',
-                  errorNotice: false,
-                })
-              }
-              size="small"
-              color="inherit"
-            >
-              <HistoryEduOutlined />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title={t('home.page.tooltips.manual')} arrow>
-            <IconButton onClick={toGithubDoc} size="small" color="inherit">
-              <HelpOutlineRounded />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title={t('home.page.tooltips.settings')} arrow>
-            <IconButton onClick={openSettings} size="small" color="inherit">
-              <SettingsOutlined />
-            </IconButton>
-          </Tooltip>
-        </Box>
-      }
-    >
-      <Grid container spacing={1.5} columns={{ xs: 6, sm: 6, md: 12 }}>
-        {criticalCards}
+    <div className="network-tools">
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+        <Button startIcon={<SettingsOutlined />} onClick={openSettings}>
+          {t('settings.components.verge.layout.title')}
+        </Button>
+        <Button
+          startIcon={<HistoryEduOutlined />}
+          onClick={async () =>
+            await mutate(() => entry_lightweight_mode(), {
+              id: 'entry-lightweight-mode',
+              errorNotice: false,
+            })
+          }
+        >
+          {t('home.page.tooltips.lightweightMode')}
+        </Button>
+        <Button startIcon={<HelpOutlineRounded />} onClick={toGithubDoc}>
+          {t('home.page.tooltips.manual')}
+        </Button>
+      </Box>
 
-        {nonCriticalCards}
-      </Grid>
+      {homeCards.network && <div ref={setProxyActions} />}
+      {homeCards.profile && (
+        <HomeProfileCard current={current} onProfileUpdated={mutateProfiles} />
+      )}
+      {homeCards.proxy && <CurrentProxyCard />}
+      {homeCards.mode && <ClashModeEnhancedCard />}
+
+      {nonCriticalCards.some(Boolean) && (
+        <Grid container spacing={1.25} columns={6}>
+          {nonCriticalCards}
+        </Grid>
+      )}
 
       {settingsOpen && (
         <HomeSettingsDialog
@@ -359,21 +339,7 @@ const HomePage = () => {
           homeCards={homeCards}
         />
       )}
-    </BasePage>
-  )
-}
-
-const NetworkSettingsCard = () => {
-  const { t } = useTranslation()
-  return (
-    <EnhancedCard
-      title={t('home.page.cards.networkSettings')}
-      icon={<DnsOutlined />}
-      iconColor="primary"
-      action={null}
-    >
-      <ProxyTunCard />
-    </EnhancedCard>
+    </div>
   )
 }
 
@@ -391,4 +357,4 @@ const ClashModeEnhancedCard = () => {
   )
 }
 
-export default HomePage
+export default NetworkTools

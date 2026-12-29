@@ -16,9 +16,10 @@ interface Props {
   children: string
   icon: ReactNode[]
   sortable?: SortableItemRenderProps
+  onNavigate?: () => void
 }
 export const LayoutItem = (props: Props) => {
-  const { to, children, icon, sortable } = props
+  const { to, children, icon, sortable, onNavigate } = props
   const { verge } = useVerge()
   const { menu_icon } = verge ?? {}
   const navCollapsed = verge?.collapse_navbar ?? false
@@ -73,7 +74,11 @@ export const LayoutItem = (props: Props) => {
         ]}
         title={navCollapsed ? children : undefined}
         aria-label={navCollapsed ? children : undefined}
-        onClick={() => navigate(to)}
+        onClick={() => {
+          const result = navigate(to)
+          onNavigate?.()
+          return result
+        }}
       >
         {(effectiveMenuIcon === 'monochrome' || !effectiveMenuIcon) && (
           <ListItemIcon

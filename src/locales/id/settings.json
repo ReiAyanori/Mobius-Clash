@@ -210,6 +210,10 @@
         }
       },
       "theme": {
+        "preview": "Preview",
+        "manualColors": "Manual colors",
+        "customization": "Typography and CSS",
+        "invalidColor": "Enter a supported color such as #007AFF.",
         "title": "Pengaturan Tema",
         "fields": {
           "primaryColor": "Warna Utama",

@@ -1,3 +1,5 @@
+import { getContrastRatio, type PaletteMode } from '@mui/material'
+
 import getSystem from '@/utils/get-system'
 const OS = getSystem()
 
@@ -27,4 +29,53 @@ export const defaultDarkTheme = {
   error_color: '#FF453A',
   warning_color: '#FF9F0A',
   success_color: '#30D158',
+}
+
+export type ThemeSettings = NonNullable<IVergeConfig['theme_setting']>
+
+export const themeColorFields = {
+  primary_color: 'primaryColor',
+
+  secondary_color: 'secondaryColor',
+
+  primary_text: 'primaryText',
+
+  secondary_text: 'secondaryText',
+
+  info_color: 'infoColor',
+
+  warning_color: 'warningColor',
+
+  error_color: 'errorColor',
+
+  success_color: 'successColor',
+} as const
+
+export type ThemeColorField = keyof typeof themeColorFields
+
+export function isThemeColor(value: string) {
+  if (!value.trim()) return true
+
+  try {
+    return (
+      CSS.supports('color', value) &&
+      Number.isFinite(getContrastRatio(value, '#ffffff'))
+    )
+  } catch {
+    return false
+  }
+}
+
+export function resolveThemeColors(settings: ThemeSettings, mode: PaletteMode) {
+  const defaults = mode === 'dark' ? defaultDarkTheme : defaultTheme
+
+  const colors = { ...defaults }
+
+  for (const field of Object.keys(themeColorFields) as ThemeColorField[]) {
+    const value = settings[field]
+
+    if (value?.trim() && isThemeColor(value)) colors[field] = value
+  }
+
+  return colors
 }

@@ -21,12 +21,13 @@ type MenuContextPosition = { top: number; left: number }
 interface LayoutSidebarProps {
   isDark: boolean
   isCollapsed: boolean
+  onNavigate?: () => void
 }
 
 const SENSORS = [PointerSensor, KeyboardSensor]
 
 export const LayoutSidebar = (props: LayoutSidebarProps) => {
-  const { isDark, isCollapsed } = props
+  const { isDark, isCollapsed, onNavigate } = props
   const { t } = useTranslation()
   const { verge, mutateVerge, patchVerge } = useVerge()
   const [menuUnlocked, setMenuUnlocked] = useState(false)
@@ -100,7 +101,12 @@ export const LayoutSidebar = (props: LayoutSidebarProps) => {
     // attributes, so screen readers announce every item as a disabled draggable.
     if (!menuUnlocked) {
       return (
-        <LayoutItem key={item.path} to={item.path} icon={item.icon}>
+        <LayoutItem
+          key={item.path}
+          to={item.path}
+          icon={item.icon}
+          onNavigate={onNavigate}
+        >
           {t(item.label)}
         </LayoutItem>
       )
@@ -109,7 +115,12 @@ export const LayoutSidebar = (props: LayoutSidebarProps) => {
     return (
       <SortableItem key={item.path} id={item.path} index={index}>
         {(sortable) => (
-          <LayoutItem to={item.path} icon={item.icon} sortable={sortable}>
+          <LayoutItem
+            to={item.path}
+            icon={item.icon}
+            sortable={sortable}
+            onNavigate={onNavigate}
+          >
             {t(item.label)}
           </LayoutItem>
         )}

@@ -1,5 +1,5 @@
 export const navigationItems = {
-  home: { label: 'layout.components.navigation.tabs.home', path: '/' },
+  tools: { label: 'home.page.cards.networkSettings', path: '/tools' },
   proxies: {
     label: 'layout.components.navigation.tabs.proxies',
     path: '/proxies',

@@ -3,11 +3,14 @@ import {
   getCurrentWebviewWindow,
   WebviewWindow,
 } from '@tauri-apps/api/webviewWindow'
-import { Theme as TauriOsTheme } from '@tauri-apps/api/window'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useLayoutEffect, useMemo } from 'react'
 
 import { useVerge } from '@/hooks/use-verge'
-import { defaultDarkTheme, defaultTheme } from '@/pages/_theme'
+import {
+  defaultDarkTheme,
+  defaultTheme,
+  resolveThemeColors,
+} from '@/pages/_theme'
 import { useSetThemeMode, useThemeMode } from '@/services/states'
 import getSystem from '@/utils/get-system'
 
@@ -44,6 +47,37 @@ const canUseCssScope = () => {
   return cssScopeSupport
 }
 
+const scopedRootSelectorTokens =
+  /"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|\\[\s\S]|:root(?![\w-])/gi
+
+function normalizeScopedRootSelectors(css: string) {
+  if (!/:root\b/i.test(css)) return css
+
+  const sheet = new CSSStyleSheet()
+  sheet.replaceSync(css)
+  let changed = false
+
+  const visit = (rules: CSSRuleList) => {
+    for (const rule of rules) {
+      if (rule instanceof CSSStyleRule) {
+        const selector = rule.selectorText.replace(
+          scopedRootSelectorTokens,
+          (token) => (token.toLowerCase() === ':root' ? ':scope' : token),
+        )
+        if (selector !== rule.selectorText) {
+          rule.selectorText = selector
+          changed = true
+        }
+      }
+      if ('cssRules' in rule) visit(rule.cssRules as CSSRuleList)
+    }
+  }
+  visit(sheet.cssRules)
+  return changed
+    ? Array.from(sheet.cssRules, (rule) => rule.cssText).join('\n')
+    : css
+}
+
 const wrapCssInjectionWithScope = (css?: string) => {
   if (!css?.trim()) {
     return ''
@@ -58,7 +92,7 @@ const wrapCssInjectionWithScope = (css?: string) => {
   const scopeRoot = CSS_INJECTION_SCOPE_ROOT
   const scopeLimit = `${CSS_INJECTION_SCOPE_LIMIT} > *`
   const scopedBlock = `@scope (${scopeRoot}) to (${scopeLimit}) {
-${css}
+${normalizeScopedRootSelectors(css)}
 }`
   return scopedBlock
 }
@@ -75,79 +109,69 @@ export const useCustomTheme = () => {
   useEffect(() => {
     if (theme_mode === 'light' || theme_mode === 'dark') {
       setMode(theme_mode)
-    }
-  }, [theme_mode, setMode])
-
-  useEffect(() => {
-    if (theme_mode !== 'system') {
+      void appWindow.setTheme(theme_mode).catch((error) => {
+        console.error('Failed to set window theme:', error)
+      })
       return
     }
 
-    let isMounted = true
-
-    const timerId = setTimeout(() => {
-      if (!isMounted) return
-      appWindow
-        .theme()
-        .then((systemTheme) => {
-          if (isMounted && systemTheme) {
-            setMode(systemTheme)
-          }
-        })
-        .catch((err) => {
-          console.error('Failed to get initial system theme:', err)
-        })
-    }, 0)
-
-    const unlistenPromise = appWindow.onThemeChanged(({ payload }) => {
-      if (isMounted) {
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    let active = true
+    let revisions = 0
+    const syncMedia = () => {
+      revisions += 1
+      setMode(media.matches ? 'dark' : 'light')
+    }
+    const unlisten = appWindow
+      .onThemeChanged(({ payload }) => {
+        if (!active) return
+        revisions += 1
         setMode(payload)
-      }
-    })
+      })
+      .catch((error) => {
+        console.error('Failed to subscribe to the system theme:', error)
+      })
+    media.addEventListener('change', syncMedia)
+    syncMedia()
+
+    const initialRevision = revisions
+    void appWindow
+      .setTheme(null)
+      .then(() => appWindow.theme())
+      .then((resolvedMode) => {
+        if (active && initialRevision === revisions && resolvedMode) {
+          setMode(resolvedMode)
+        }
+      })
+      .catch((error) => {
+        console.error('Failed to synchronize the system theme:', error)
+      })
 
     return () => {
-      isMounted = false
-      clearTimeout(timerId)
-      unlistenPromise
-        .then((unlistenFn) => {
-          if (typeof unlistenFn === 'function') {
-            unlistenFn()
-          }
-        })
-        .catch((err) => {
-          console.error('Failed to unlisten from theme changes:', err)
+      active = false
+      media.removeEventListener('change', syncMedia)
+      void unlisten
+        .then((dispose) => dispose?.())
+        .catch((error) => {
+          console.error('Failed to unsubscribe from the system theme:', error)
         })
     }
   }, [theme_mode, appWindow, setMode])
 
   useEffect(() => {
-    if (theme_mode === undefined) {
-      return
-    }
-
-    if (theme_mode === 'system') {
-      appWindow.setTheme(null).catch((err) => {
-        console.error(
-          'Failed to set window theme to follow system (setTheme(null)):',
-          err,
-        )
+    if (getSystem() !== 'macos') return
+    const background = mode === 'light' ? defaultTheme : defaultDarkTheme
+    void appWindow
+      .setBackgroundColor(background.background_color)
+      .catch((error) => {
+        console.error('Failed to set window background:', error)
       })
-    } else if (mode) {
-      appWindow.setTheme(mode as TauriOsTheme).catch((err) => {
-        console.error(`Failed to set window theme to ${mode}:`, err)
-      })
-    }
-    if (getSystem() === 'macos' && mode) {
-      const background = mode === 'light' ? defaultTheme : defaultDarkTheme
-      appWindow.setBackgroundColor(background.background_color).catch((err) => {
-        console.error('Failed to set window background:', err)
-      })
-    }
-  }, [mode, appWindow, theme_mode])
+  }, [appWindow, mode])
 
   const theme = useMemo(() => {
     const setting = theme_setting || {}
     const dt = mode === 'light' ? defaultTheme : defaultDarkTheme
+    const colors = resolveThemeColors(setting, mode)
     let muiTheme: MuiTheme
 
     try {
@@ -157,15 +181,15 @@ export const useCustomTheme = () => {
         },
         palette: {
           mode,
-          primary: { main: setting.primary_color || dt.primary_color },
-          secondary: { main: setting.secondary_color || dt.secondary_color },
-          info: { main: setting.info_color || dt.info_color },
-          error: { main: setting.error_color || dt.error_color },
-          warning: { main: setting.warning_color || dt.warning_color },
-          success: { main: setting.success_color || dt.success_color },
+          primary: { main: colors.primary_color },
+          secondary: { main: colors.secondary_color },
+          info: { main: colors.info_color },
+          error: { main: colors.error_color },
+          warning: { main: colors.warning_color },
+          success: { main: colors.success_color },
           text: {
-            primary: setting.primary_text || dt.primary_text,
-            secondary: setting.secondary_text || dt.secondary_text,
+            primary: colors.primary_text,
+            secondary: colors.secondary_text,
           },
           background: {
             paper: dt.background_color,
@@ -203,9 +227,21 @@ export const useCustomTheme = () => {
       })
     }
 
+    return muiTheme
+  }, [mode, theme_setting])
+
+  useLayoutEffect(() => {
+    const dt = mode === 'light' ? defaultTheme : defaultDarkTheme
+    const setting = theme_setting || {}
+
     const rootEle = document.documentElement
     if (rootEle) {
-      const backgroundColor = mode === 'light' ? '#ECECEC' : dt.background_color
+      rootEle.style.colorScheme = mode
+      rootEle.style.setProperty(
+        '--app-font-family',
+        theme.typography.fontFamily ?? dt.font_family,
+      )
+      const backgroundColor = theme.palette.background.default
       const selectColor = mode === 'light' ? '#f5f5f5' : '#3E3E3E'
       const scrollColor = mode === 'light' ? '#90939980' : '#555555'
       const dividerColor =
@@ -214,10 +250,10 @@ export const useCustomTheme = () => {
       rootEle.style.setProperty('--background-color', backgroundColor)
       rootEle.style.setProperty('--selection-color', selectColor)
       rootEle.style.setProperty('--scroller-color', scrollColor)
-      rootEle.style.setProperty('--primary-main', muiTheme.palette.primary.main)
+      rootEle.style.setProperty('--primary-main', theme.palette.primary.main)
       rootEle.style.setProperty(
         '--background-color-alpha',
-        alpha(muiTheme.palette.primary.main, 0.1),
+        alpha(theme.palette.primary.main, 0.1),
       )
       rootEle.style.setProperty(
         '--window-border-color',
@@ -278,7 +314,7 @@ export const useCustomTheme = () => {
 
         /* 背景图处理 */
         body {
-          font-family: ${dt.font_family};
+          font-family: var(--app-font-family);
           background-color: var(--background-color);
           ${
             hasUserBackground
@@ -313,9 +349,7 @@ export const useCustomTheme = () => {
 
       styleElement.innerHTML = effectiveInjectedCss + globalStyles
     }
-
-    return muiTheme
-  }, [mode, theme_setting, userBackgroundImage, hasUserBackground])
+  }, [mode, theme, theme_setting, userBackgroundImage, hasUserBackground])
 
   useEffect(() => {
     const id = setTimeout(() => {
