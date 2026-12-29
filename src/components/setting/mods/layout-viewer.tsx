@@ -34,6 +34,7 @@ import getSystem from '@/utils/get-system'
 
 import { useSettingDialog } from '../settings-search-context'
 
+import { BrandIconPicker } from './brand-icon-picker'
 import { GuardState } from './guard-state'
 
 const OS = getSystem()
@@ -119,6 +120,21 @@ export const LayoutViewer = forwardRef<DialogRef>((_, ref) => {
   }
   const onChangeData = (patch: Partial<IVergeConfig>) => {
     mutateVerge((prev) => ({ ...prev, ...patch }))
+  }
+
+  async function applyBrandIcon(
+    path: string,
+    name: 'common' | 'sysproxy' | 'tun',
+  ) {
+    const field = {
+      common: 'common_tray_icon',
+      sysproxy: 'sysproxy_tray_icon',
+      tun: 'tun_tray_icon',
+    } as const
+    await mutate(() => copyIconFile(path, name), { id: `copy-icon:${name}` })
+    await initIconPath()
+    await patchVerge({ [field[name]]: true })
+    onChangeData({ [field[name]]: true })
   }
 
   return (
@@ -545,6 +561,10 @@ export const LayoutViewer = forwardRef<DialogRef>((_, ref) => {
                 : t('settings.components.verge.basic.actions.browse')}
             </Button>
           </GuardState>
+          <BrandIconPicker
+            title={t('settings.components.verge.layout.fields.commonTrayIcon')}
+            onApply={(path) => applyBrandIcon(path, 'common')}
+          />
         </Item>
 
         <Item data-setting-target="settings.components.verge.layout.fields.systemProxyTrayIcon">
@@ -600,6 +620,10 @@ export const LayoutViewer = forwardRef<DialogRef>((_, ref) => {
                 : t('settings.components.verge.basic.actions.browse')}
             </Button>
           </GuardState>
+          <BrandIconPicker
+            title={t('settings.components.verge.layout.fields.systemProxyTrayIcon')}
+            onApply={(path) => applyBrandIcon(path, 'sysproxy')}
+          />
         </Item>
 
         <Item data-setting-target="settings.components.verge.layout.fields.tunTrayIcon">
@@ -650,6 +674,10 @@ export const LayoutViewer = forwardRef<DialogRef>((_, ref) => {
                 : t('settings.components.verge.basic.actions.browse')}
             </Button>
           </GuardState>
+          <BrandIconPicker
+            title={t('settings.components.verge.layout.fields.tunTrayIcon')}
+            onApply={(path) => applyBrandIcon(path, 'tun')}
+          />
         </Item>
       </List>
     </BaseDialog>

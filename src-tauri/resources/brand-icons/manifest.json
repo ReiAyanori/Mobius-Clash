@@ -1,0 +1,246 @@
+[
+  {
+    "id": "01-coral-sunrise",
+    "name": "Coral Sunrise",
+    "background": [
+      "#FF8300",
+      "#FF007F"
+    ],
+    "particles": [
+      "#FFF4D0",
+      "#FFE66C",
+      "#51215E"
+    ],
+    "gradient": "radial",
+    "metallic": false
+  },
+  {
+    "id": "02-electric-blue",
+    "name": "Electric Blue",
+    "background": [
+      "#004CFF",
+      "#8A00FF"
+    ],
+    "particles": [
+      "#DEFF48",
+      "#66F9E5",
+      "#FFD0F0"
+    ],
+    "gradient": "linear",
+    "metallic": false
+  },
+  {
+    "id": "03-candy-skies",
+    "name": "Candy Skies",
+    "background": [
+      "#FF2598",
+      "#FF42D9"
+    ],
+    "particles": [
+      "#193C83",
+      "#93FFEB",
+      "#FFF3BE"
+    ],
+    "gradient": "linear",
+    "metallic": false
+  },
+  {
+    "id": "04-orange-fizz",
+    "name": "Orange Fizz",
+    "background": [
+      "#FFD900",
+      "#FF5100"
+    ],
+    "particles": [
+      "#5C286D",
+      "#C51967",
+      "#FFF5C8"
+    ],
+    "gradient": "radial",
+    "metallic": false
+  },
+  {
+    "id": "05-palm-soda",
+    "name": "Palm Soda",
+    "background": [
+      "#006BFF",
+      "#00CB83"
+    ],
+    "particles": [
+      "#FCF46E",
+      "#FFAFD9",
+      "#D9FFCA"
+    ],
+    "gradient": "linear",
+    "metallic": false
+  },
+  {
+    "id": "06-ocean-splash",
+    "name": "Ocean Splash",
+    "background": [
+      "#00D9FF",
+      "#00C85B"
+    ],
+    "particles": [
+      "#004E86",
+      "#FFE260",
+      "#FFF8E8"
+    ],
+    "gradient": "radial",
+    "metallic": false
+  },
+  {
+    "id": "07-papaya-punch",
+    "name": "Papaya Punch",
+    "background": [
+      "#FFE600",
+      "#FF8A00"
+    ],
+    "particles": [
+      "#BB176C",
+      "#573BCE",
+      "#007D77"
+    ],
+    "gradient": "linear",
+    "metallic": false
+  },
+  {
+    "id": "08-tropical-sunset",
+    "name": "Tropical Sunset",
+    "background": [
+      "#FFAD00",
+      "#FF2B64"
+    ],
+    "particles": [
+      "#253D88",
+      "#FFF16B",
+      "#FFF0D6"
+    ],
+    "gradient": "radial",
+    "metallic": false
+  },
+  {
+    "id": "09-violet-hour",
+    "name": "Violet Hour",
+    "background": [
+      "#0055FF",
+      "#B600FF"
+    ],
+    "particles": [
+      "#FF9FD8",
+      "#FFEF88",
+      "#CAFFF1"
+    ],
+    "gradient": "linear",
+    "metallic": false
+  },
+  {
+    "id": "10-miami-bloom",
+    "name": "Miami Bloom",
+    "background": [
+      "#FF7A00",
+      "#FF00B8"
+    ],
+    "particles": [
+      "#66FFDD",
+      "#FFE98B",
+      "#382671"
+    ],
+    "gradient": "radial",
+    "metallic": false
+  },
+  {
+    "id": "11-ocean-drive",
+    "name": "Ocean Drive",
+    "background": [
+      "#073FFF",
+      "#00B9FF"
+    ],
+    "particles": [
+      "#FFB56B",
+      "#FFE8E1",
+      "#A4FFE0"
+    ],
+    "gradient": "linear",
+    "metallic": false
+  },
+  {
+    "id": "12-afterglow",
+    "name": "Afterglow",
+    "background": [
+      "#5723FF",
+      "#FF008C"
+    ],
+    "particles": [
+      "#FFE18A",
+      "#48F6D8",
+      "#FFF4DF"
+    ],
+    "gradient": "linear",
+    "metallic": false
+  },
+  {
+    "id": "13-champagne-gold",
+    "name": "Ivory Enamel",
+    "background": [
+      "#FFFEFA",
+      "#E1D4BC"
+    ],
+    "particles": [
+      "#98641C",
+      "#C08A2A",
+      "#DDB55F"
+    ],
+    "gradient": "layered",
+    "metallic": false,
+    "finish": "warm white enamel"
+  },
+  {
+    "id": "14-nacre",
+    "name": "Nacre",
+    "background": [
+      "#FFFFFF",
+      "#E9E8E0"
+    ],
+    "particles": [
+      "#98641C",
+      "#C08A2A",
+      "#DDB55F"
+    ],
+    "gradient": "layered",
+    "metallic": false,
+    "finish": "mother of pearl"
+  },
+  {
+    "id": "15-champagne-leaf",
+    "name": "Champagne Leaf",
+    "background": [
+      "#FFFEF9",
+      "#E3D7BE"
+    ],
+    "particles": [
+      "#98641C",
+      "#C08A2A",
+      "#DDB55F"
+    ],
+    "gradient": "layered",
+    "metallic": false,
+    "finish": "sparse gold foil"
+  },
+  {
+    "id": "16-platinum-glaze",
+    "name": "Platinum Glaze",
+    "background": [
+      "#FCFDFF",
+      "#E0E0DB"
+    ],
+    "particles": [
+      "#98641C",
+      "#C08A2A",
+      "#DDB55F"
+    ],
+    "gradient": "layered",
+    "metallic": false,
+    "finish": "platinum enamel"
+  }
+]
