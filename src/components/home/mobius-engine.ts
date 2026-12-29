@@ -1,4 +1,3 @@
-import { sampleCurlFlow } from './mobius-flow'
 import {
   beginDrag,
   clamp,
@@ -10,7 +9,6 @@ import {
   modeDirection,
   moveDrag,
   shouldSwitchMode,
-  wrap,
   type ProxyMode,
   type RingDrag,
 } from './mobius-motion'
@@ -40,17 +38,17 @@ export interface MobiusState {
 
 const DOTS = 1140
 const SPEED = 0.031
+const IDLE_SPEED = 0.004
+const ACCELERATION_MS = 1550
+const DECELERATION_MS = 1450
+const REVERSAL_MS = 380
+const DRAG_MAX_SPEED = 0.12
+const DRAG_RELEASE_MS = 260
+const CLICK_IMPULSE = 0.85
+const CLICK_SPRING = 28
+const CLICK_DAMPING = 9
+const CLICK_MAX_OFFSET = 0.075
 const TAU = 2 * Math.PI
-const SPRING = 42
-const DAMPING = 10
-const MAX_OFFSET = 0.22
-const CURL_STRENGTH = 3.6
-const VORTEX_STRENGTH = 2.4
-const MOUSE_RADIUS = 0.55
-const MOUSE_REPEL = 12
-const MOUSE_SWIRL = 6
-const VORTEX_SAMPLES = 256
-
 const LIGHT_X = -0.45
 const LIGHT_Y = 0.8
 const LIGHT_Z = 0.55
@@ -58,28 +56,6 @@ const LIGHT_LENGTH = Math.hypot(LIGHT_X, LIGHT_Y, LIGHT_Z)
 const LX = LIGHT_X / LIGHT_LENGTH
 const LY = LIGHT_Y / LIGHT_LENGTH
 const LZ = LIGHT_Z / LIGHT_LENGTH
-
-const vortexField = new Float32Array(VORTEX_SAMPLES)
-{
-  const zones = [
-    { at: 0.12, strength: 1, width: 0.055 },
-    { at: 0.37, strength: -0.8, width: 0.05 },
-    { at: 0.63, strength: 0.9, width: 0.06 },
-    { at: 0.88, strength: -1.1, width: 0.05 },
-  ]
-  for (let index = 0; index < VORTEX_SAMPLES; index++) {
-    const fraction = index / VORTEX_SAMPLES
-    let value = 0
-    for (const zone of zones) {
-      let distance = Math.abs(fraction - zone.at)
-      distance = Math.min(distance, 1 - distance)
-      value +=
-        zone.strength *
-        Math.exp(-(distance * distance) / (2 * zone.width * zone.width))
-    }
-    vortexField[index] = value
-  }
-}
 
 interface ViewState {
   camX: number
@@ -177,9 +153,9 @@ function makeDots(): Dot[] {
 const palettes = {
   light: [
     [
-      [0.1, 0.57, 0.64],
-      [0.15, 0.67, 0.48],
-      [0.52, 0.7, 0.34],
+      [0x00 / 255, 0x64 / 255, 0xe0 / 255],
+      [0x00 / 255, 0x73 / 255, 0xee / 255],
+      [0x00 / 255, 0x82 / 255, 0xfb / 255],
     ],
     [
       [0.76, 0.27, 0.39],
@@ -189,9 +165,9 @@ const palettes = {
   ],
   dark: [
     [
-      [0.37, 0.84, 0.93],
-      [0.45, 0.89, 0.67],
-      [0.7, 0.89, 0.45],
+      [0x00 / 255, 0x64 / 255, 0xe0 / 255],
+      [0x00 / 255, 0x73 / 255, 0xee / 255],
+      [0x00 / 255, 0x82 / 255, 0xfb / 255],
     ],
     [
       [0.97, 0.45, 0.56],
@@ -243,7 +219,6 @@ export function startMobius(
     tz: 0,
   }
   const probe: SurfaceSample = { ...surface }
-  const flow = { x: 0, y: 0, z: 0 }
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
   let state = initial
   let focus = document.hasFocus() && !document.hidden
@@ -252,19 +227,21 @@ export function startMobius(
   let ratio = 1
   let frame = 0
   let previousTime = 0
-  let clock = 0
-  let pointer: { x: number; y: number } | null = null
-  const mouseWorld = { x: 0, y: 0, z: 0 }
-  let mouseStrength = 0
+  let flowVelocity = modeDirection(initial.mode) * (initial.flowing ? SPEED : IDLE_SPEED)
+  let rampFrom = flowVelocity
+  let rampTarget = flowVelocity
+  let rampElapsed = ACCELERATION_MS
+  let rampDuration = ACCELERATION_MS
+  let dragRate = 1
+  let burstActive = false
   let gesture: RingDrag | null = null
   let armed = false
   let dragPhaseTarget = 0
   let dragPhaseApplied = 0
-  let flowActivity = initial.flowing ? 1 : 0
+  let dragVelocity = 0
   let targetWarm = initial.mode === 'tun' ? 1 : 0
   let transition: {
     elapsed: number
-    origin: number
     reverses: boolean
   } | null = null
   let renderer: ParticleRenderer | undefined
@@ -272,9 +249,7 @@ export function startMobius(
 
   for (const dot of dots) {
     dot.warm = targetWarm
-    if (initial.flowing) {
-      dot.flow = modeDirection(initial.mode) * SPEED * dot.speed
-    }
+    dot.flow = flowVelocity
   }
 
   function selectRenderer(gpu: boolean) {
@@ -344,27 +319,6 @@ export function startMobius(
     wake()
   }
 
-  function updateMouseWorld() {
-    if (!pointer) return
-    const nx = (pointer.x - layout.x) / view.focal + view.centerNX
-    const ny = -(pointer.y - layout.y) / view.focal + view.centerNY
-    let dx = view.rx * nx + view.ux * ny + view.fx
-    let dy = view.ry * nx + view.uy * ny + view.fy
-    let dz = view.rz * nx + view.uz * ny + view.fz
-    const length = Math.hypot(dx, dy, dz)
-    if (length < 0.0001) return
-    const inverse = 1 / length
-    dx *= inverse
-    dy *= inverse
-    dz *= inverse
-    const along = dx * view.fx + dy * view.fy + dz * view.fz
-    if (Math.abs(along) < 0.0001) return
-    const distance = CAMERA_DISTANCE / along
-    mouseWorld.x = view.camX + dx * distance
-    mouseWorld.y = view.camY + dy * distance
-    mouseWorld.z = view.camZ + dz * distance
-  }
-
   function hitRing(x: number, y: number) {
     if (!hasDrawn) return false
     const segments = 96
@@ -405,9 +359,29 @@ export function startMobius(
       previousY = sy
       previousDepth = zc
     }
-    const worldWidth = BAND_HALF + DEPTH_HALF * 0.8
+    const worldWidth = BAND_HALF + DEPTH_HALF * 0.9
     const tolerance = (worldWidth * view.focal) / nearestDepth + 5
     return minimum <= tolerance
+  }
+
+  function clickBurst(x: number, y: number) {
+    if (reducedMotion.matches) return
+    const radius = clamp(layout.width * 0.05, 25, 42)
+    for (const dot of dots) {
+      const dx = dot.x - x
+      const dy = dot.y - y
+      const distance = Math.hypot(dx, dy)
+      if (distance >= radius) continue
+      const angle = distance < 1 ? dot.phase : Math.atan2(dy, dx)
+      const mx = Math.cos(angle)
+      const my = -Math.sin(angle)
+      const strength = CLICK_IMPULSE * ease(1 - distance / radius)
+      // Use actual projected particles, so a front or back strand can react.
+      dot.vx += (view.rx * mx + view.ux * my) * strength
+      dot.vy += (view.ry * mx + view.uy * my) * strength
+      dot.vz += (view.rz * mx + view.uz * my) * strength
+    }
+    burstActive = true
   }
 
   function tick(time: number) {
@@ -416,201 +390,128 @@ export function startMobius(
     const dtMs = previousTime ? Math.min(time - previousTime, 40) : 16.7
     previousTime = time
     const dt = dtMs / 1000
-    clock += dt
     const staticMotion = reducedMotion.matches
     const direction = modeDirection(state.mode)
-    let activeMotion = false
 
     // The camera and projected ring stay fixed. A drag advances each particle
     // along the same closed surface instead of translating the ring.
     let dragPhaseStep = 0
     if (staticMotion) {
       dragPhaseApplied = dragPhaseTarget
-    } else {
+      dragVelocity = 0
+    } else if (gesture) {
       const previousPhase = dragPhaseApplied
-      dragPhaseApplied = mix(
+      const desiredPhase = mix(
         dragPhaseApplied,
         dragPhaseTarget,
-        1 - Math.exp(-dtMs / 65),
+        1 - Math.exp(-dtMs / 130),
       )
+      const maxStep = DRAG_MAX_SPEED * dt
+      dragPhaseApplied =
+        previousPhase + clamp(desiredPhase - previousPhase, -maxStep, maxStep)
       if (Math.abs(dragPhaseApplied - dragPhaseTarget) < 0.00005) {
         dragPhaseApplied = dragPhaseTarget
-      } else {
-        activeMotion = true
       }
       dragPhaseStep = dragPhaseApplied - previousPhase
-    }
-
-    const activityTarget = state.flowing ? 1 : 0
-    if (staticMotion) {
-      flowActivity = 0
+      dragVelocity = dt > 0 ? dragPhaseStep / dt : dragVelocity
     } else {
-      flowActivity = mix(
-        flowActivity,
-        activityTarget,
-        1 - Math.exp(-dtMs / 420),
-      )
-      if (Math.abs(flowActivity - activityTarget) < 0.001) {
-        flowActivity = activityTarget
-      } else {
-        activeMotion = true
-      }
+      // Continue from the actual release position and velocity. Integrate the
+      // decaying velocity instead of chasing an unapplied pointer target.
+      const decay = Math.exp(-dtMs / DRAG_RELEASE_MS)
+      dragPhaseStep = dragVelocity * (DRAG_RELEASE_MS / 1000) * (1 - decay)
+      dragVelocity *= decay
+      if (Math.abs(dragVelocity) < 0.00005) dragVelocity = 0
     }
-
-    const mouseTarget = pointer && !staticMotion ? 1 : 0
-    mouseStrength = mix(mouseStrength, mouseTarget, 1 - Math.exp(-dtMs / 160))
-    if (Math.abs(mouseStrength - mouseTarget) < 0.001) {
-      mouseStrength = mouseTarget
-    } else {
-      activeMotion = true
-    }
-    if (mouseStrength > 0.001 && pointer) updateMouseWorld()
 
     const activeTransition = transition
-    let transitionEnergy = 0
+    let transitionProgress = 1
     if (activeTransition && !staticMotion) {
       activeTransition.elapsed += dtMs
-      const duration = activeTransition.reverses ? 1160 : 590
-      transitionEnergy = Math.sin(
-        Math.PI * clamp(activeTransition.elapsed / duration),
-      )
+      const duration = activeTransition.reverses ? 1160 : 780
+      transitionProgress = clamp(activeTransition.elapsed / duration)
     }
 
-    const dragSlow = gesture ? 1 - dragProgress(gesture, layout) * 0.82 : 1
+    const nextVelocity = direction * (state.flowing ? SPEED : IDLE_SPEED)
+    if (staticMotion) {
+      flowVelocity = 0
+      rampFrom = 0
+      rampTarget = nextVelocity
+      rampElapsed = 0
+      rampDuration = ACCELERATION_MS
+      dragRate = 1
+    } else {
+      if (nextVelocity !== rampTarget) {
+        // New transitions start from the velocity already reached, never
+        // restart the ring or change a particle's angular position.
+        const reversing = rampTarget * nextVelocity < 0
+        rampFrom = flowVelocity
+        rampTarget = nextVelocity
+        rampElapsed = 0
+        rampDuration = reversing
+          ? REVERSAL_MS
+          : state.flowing
+            ? ACCELERATION_MS
+            : DECELERATION_MS
+      }
+      rampElapsed = Math.min(rampElapsed + dtMs, rampDuration)
+      flowVelocity = mix(
+        rampFrom,
+        rampTarget,
+        ease(rampElapsed / rampDuration),
+      )
+      const dragSlow = gesture ? 1 - dragProgress(gesture, layout) * 0.25 : 1
+      dragRate = mix(dragRate, dragSlow, 1 - Math.exp(-dtMs / 150))
+    }
+    const targetFlow = flowVelocity * dragRate
     const sizeScale = clamp(layout.width / 680, 0.75, 1.25)
     const [cool, warm] = palettes[state.dark ? 'dark' : 'light']
-    const curlStrength =
-      CURL_STRENGTH * flowActivity * (1 + 0.55 * transitionEnergy)
-    const vortexBoost = 1 + 1.8 * transitionEnergy
-    const mouseActive = mouseStrength > 0.001
-    const forceActive = !staticMotion
-
+    let burstStillActive = false
     for (const dot of dots) {
-      const speedWave =
-        1 +
-        0.26 * Math.sin(TAU * (dot.u * 2.1 - clock * 0.045)) +
-        0.14 * Math.sin(TAU * (dot.u * 3.3 + clock * 0.032) + 1.3)
-      const targetFlow =
-        state.flowing && !staticMotion
-          ? direction * SPEED * dot.speed * speedWave * dragSlow
-          : 0
-      const flowResponse = 1 - Math.exp(-dtMs / (dot.inertia * 1000))
-      dot.flow = mix(dot.flow, targetFlow, flowResponse)
-      if (Math.abs(dot.flow - targetFlow) < 0.00002) {
-        dot.flow = targetFlow
-      } else {
-        activeMotion = true
-      }
+      dot.flow = targetFlow
       dot.u += dot.flow * dt + dragPhaseStep
       dot.u -= Math.floor(dot.u * 0.5) * 2
 
-      const vScale =
-        0.84 + 0.2 * Math.sin(TAU * (dot.u * 1.45 + clock * 0.035) + 0.6)
-      const wScale =
-        0.86 + 0.18 * Math.sin(TAU * (dot.u * 1.15 - clock * 0.028) + 2.1)
-      sampleSurface(dot.u, dot.ribbon * vScale, dot.thickness * wScale, surface)
-      const waveN =
-        flowActivity *
-        (0.022 *
-          Math.sin(TAU * (dot.u * 1.7 - clock * 0.05) + dot.phase * 0.4) +
-          0.012 * Math.sin(TAU * (dot.u * 2.9 + clock * 0.037) + 1.1))
-      const breath = 1 + flowActivity * 0.012 * Math.sin(clock * 0.42)
-      const anchorX = (surface.x + surface.nx * waveN) * breath
-      const anchorY = (surface.y + surface.ny * waveN) * breath
-      const anchorZ = (surface.z + surface.nz * waveN) * breath
-      const positionX = anchorX + dot.ox
-      const positionY = anchorY + dot.oy
-      const positionZ = anchorZ + dot.oz
-
-      let forceX = 0
-      let forceY = 0
-      let forceZ = 0
-      if (forceActive) {
-        if (flowActivity > 0.001) {
-          sampleCurlFlow(positionX, positionY, positionZ, clock, flow)
-          forceX += flow.x * curlStrength
-          forceY += flow.y * curlStrength
-          forceZ += flow.z * curlStrength
-
-          const vortexIndex = (wrap(dot.u) * VORTEX_SAMPLES) | 0
-          const vortexAmp = vortexField[vortexIndex % VORTEX_SAMPLES]
-          if (vortexAmp !== 0) {
-            const angle = dot.phase + clock * 1.35 + dot.ribbon * 1.6
-            const cos = Math.cos(angle)
-            const sin = Math.sin(angle)
-            const amplitude =
-              VORTEX_STRENGTH * vortexAmp * flowActivity * vortexBoost
-            forceX += (surface.wx * cos + surface.nx * sin) * amplitude
-            forceY += (surface.wy * cos + surface.ny * sin) * amplitude
-            forceZ += (surface.wz * cos + surface.nz * sin) * amplitude
-          }
-
-          const weave =
-            1.1 *
-            flowActivity *
-            Math.sin(TAU * (dot.u * 1.9 + clock * 0.04) + dot.phase * 0.5)
-          forceX += surface.wx * weave
-          forceY += surface.wy * weave
-          forceZ += surface.wz * weave
-        }
-
-        if (mouseActive) {
-          const mx = positionX - mouseWorld.x
-          const my = positionY - mouseWorld.y
-          const mz = positionZ - mouseWorld.z
-          const md = Math.hypot(mx, my, mz)
-          if (md < MOUSE_RADIUS && md > 0.0001) {
-            const falloff = ease(1 - md / MOUSE_RADIUS) * mouseStrength
-            const inverse = 1 / md
-            const nxm = mx * inverse
-            const nym = my * inverse
-            const nzm = mz * inverse
-            const repel = MOUSE_REPEL * falloff
-            const swirl = MOUSE_SWIRL * falloff
-            forceX += nxm * repel + (view.fy * nzm - view.fz * nym) * swirl
-            forceY += nym * repel + (view.fz * nxm - view.fx * nzm) * swirl
-            forceZ += nzm * repel + (view.fx * nym - view.fy * nxm) * swirl
-          }
-        }
-      }
-
-      const ax = -SPRING * dot.ox - DAMPING * dot.vx + forceX
-      const ay = -SPRING * dot.oy - DAMPING * dot.vy + forceY
-      const az = -SPRING * dot.oz - DAMPING * dot.vz + forceZ
-      dot.vx += ax * dt
-      dot.vy += ay * dt
-      dot.vz += az * dt
-      dot.ox += dot.vx * dt
-      dot.oy += dot.vy * dt
-      dot.oz += dot.vz * dt
-
-      const offsetLength = Math.hypot(dot.ox, dot.oy, dot.oz)
-      if (offsetLength > MAX_OFFSET) {
-        const scale = MAX_OFFSET / offsetLength
-        dot.ox *= scale
-        dot.oy *= scale
-        dot.oz *= scale
-        dot.vx *= 0.6
-        dot.vy *= 0.6
-        dot.vz *= 0.6
-      }
-      if (
-        Math.abs(dot.vx) + Math.abs(dot.vy) + Math.abs(dot.vz) > 0.0004 ||
-        Math.abs(dot.ox) + Math.abs(dot.oy) + Math.abs(dot.oz) > 0.0002
-      ) {
-        activeMotion = true
+      // Keep the projected figure-eight fixed; only its particles circulate.
+      if (activeTransition && !staticMotion) {
+        dot.warm = mix(dot.colorFrom, targetWarm, ease(transitionProgress))
       } else {
-        dot.ox = 0
-        dot.oy = 0
-        dot.oz = 0
-        dot.vx = 0
-        dot.vy = 0
-        dot.vz = 0
+        dot.warm = targetWarm
       }
 
-      const worldX = anchorX + dot.ox
-      const worldY = anchorY + dot.oy
-      const worldZ = anchorZ + dot.oz
+      sampleSurface(dot.u, dot.ribbon, dot.thickness, surface)
+      if (burstActive && !staticMotion) {
+        dot.vx += (-CLICK_SPRING * dot.ox - CLICK_DAMPING * dot.vx) * dt
+        dot.vy += (-CLICK_SPRING * dot.oy - CLICK_DAMPING * dot.vy) * dt
+        dot.vz += (-CLICK_SPRING * dot.oz - CLICK_DAMPING * dot.vz) * dt
+        dot.ox += dot.vx * dt
+        dot.oy += dot.vy * dt
+        dot.oz += dot.vz * dt
+        const offset = Math.hypot(dot.ox, dot.oy, dot.oz)
+        if (offset > CLICK_MAX_OFFSET) {
+          const shorten = CLICK_MAX_OFFSET / offset
+          dot.ox *= shorten
+          dot.oy *= shorten
+          dot.oz *= shorten
+          dot.vx *= 0.5
+          dot.vy *= 0.5
+          dot.vz *= 0.5
+        }
+        if (
+          Math.abs(dot.ox) + Math.abs(dot.oy) + Math.abs(dot.oz) > 0.0003 ||
+          Math.abs(dot.vx) + Math.abs(dot.vy) + Math.abs(dot.vz) > 0.001
+        ) {
+          burstStillActive = true
+        } else {
+          dot.ox = dot.oy = dot.oz = 0
+          dot.vx = dot.vy = dot.vz = 0
+        }
+      } else if (staticMotion && burstActive) {
+        dot.ox = dot.oy = dot.oz = 0
+        dot.vx = dot.vy = dot.vz = 0
+      }
+      const worldX = surface.x + dot.ox
+      const worldY = surface.y + dot.oy
+      const worldZ = surface.z + dot.oz
       const dx = worldX - view.camX
       const dy = worldY - view.camY
       const dz = worldZ - view.camZ
@@ -651,16 +552,6 @@ export function startMobius(
 
       const depthFactor = clamp((zc - (CAMERA_DISTANCE - 1.3)) / 2.6)
 
-      if (activeTransition && !staticMotion) {
-        const wave = wrap((dot.u - activeTransition.origin) * direction)
-        const begins = activeTransition.reverses ? 570 : 0
-        const progress = ease(
-          (activeTransition.elapsed - begins - wave * 340) / 250,
-        )
-        dot.warm = mix(dot.colorFrom, targetWarm, progress)
-      } else {
-        dot.warm = targetWarm
-      }
       const hueValue =
         clamp(0.58 * dot.hue + 0.42 * (0.5 + 0.5 * surface.x)) * 2
       const band = Math.min(1, Math.floor(hueValue))
@@ -699,22 +590,15 @@ export function startMobius(
 
     if (
       transition &&
-      (staticMotion || transition.elapsed >= (transition.reverses ? 1160 : 590))
+      (staticMotion || transition.elapsed >= (transition.reverses ? 1160 : 780))
     ) {
       transition = null
     }
+    burstActive = burstStillActive
     dots.sort((a, b) => b.z - a.z)
     renderer.draw(dots, width, height, ratio)
     hasDrawn = true
-    if (
-      !staticMotion &&
-      (state.flowing ||
-        transition ||
-        activeMotion ||
-        gesture ||
-        flowActivity > 0.001 ||
-        mouseStrength > 0.001)
-    ) {
+    if (!staticMotion) {
       frame = requestAnimationFrame(tick)
     }
   }
@@ -737,11 +621,10 @@ export function startMobius(
   function suspend() {
     cancelAnimationFrame(frame)
     frame = 0
-    pointer = null
     cancelGesture()
     dragPhaseTarget = 0
     dragPhaseApplied = 0
-    mouseStrength = 0
+    dragVelocity = 0
     delete host.dataset.ringHover
   }
 
@@ -782,7 +665,6 @@ export function startMobius(
     armed = false
     dragPhaseTarget = 0
     dragPhaseApplied = 0
-    pointer = null
     delete host.dataset.ringHover
     host.dataset.ringDrag = 'active'
     wake()
@@ -794,7 +676,6 @@ export function startMobius(
     if (gesture?.id === event.pointerId) {
       if ((event.buttons & 1) === 0) {
         cancelGesture()
-        pointer = position
         wake()
         return
       }
@@ -805,11 +686,9 @@ export function startMobius(
       wake()
       return
     }
-    pointer = position
     const overRing = !isControl(event) && hitRing(position.x, position.y)
     if (overRing) host.dataset.ringHover = 'true'
     else delete host.dataset.ringHover
-    wake()
   }
 
   function release(event: PointerEvent) {
@@ -823,29 +702,20 @@ export function startMobius(
       event.type === 'pointerup' && !state.pending && available()
     const switchMode = canCommit && shouldSwitchMode(current, layout)
     const click = canCommit && isClick(current)
-    // Keep the phase reached on release; never snap the particles backwards.
-    dragPhaseTarget =
-      canCommit && !click
-        ? dragPhaseOffset(current, layout)
-        : dragPhaseApplied
+    // Abandon any unrendered drag displacement; coast from the actual phase.
+    dragPhaseTarget = dragPhaseApplied
+    if (click) dragVelocity = 0
     clearGesture()
-    pointer =
-      event.type === 'pointerup' &&
-      x >= 0 &&
-      x <= width &&
-      y >= 0 &&
-      y <= height
-        ? { x, y }
-        : null
     wake()
     if (switchMode) onReverse()
-    else if (click) onToggle()
+    else if (click) {
+      clickBurst(x, y)
+      onToggle()
+    }
   }
 
   function leave() {
-    pointer = null
     delete host.dataset.ringHover
-    wake()
   }
 
   function visibility() {
@@ -901,7 +771,6 @@ export function startMobius(
         targetWarm = next.mode === 'tun' ? 1 : 0
         transition = {
           elapsed: 0,
-          origin: 0,
           reverses: state.flowing && next.flowing,
         }
       }

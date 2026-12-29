@@ -73,16 +73,20 @@ export function dragPhaseOffset(drag: RingDrag, layout: RingLayout) {
   const delta = dragDelta(drag)
   const distance = Math.max(0, Math.abs(delta) - CLICK_SLOP)
   return (
-    Math.sign(delta) *
-    clamp((distance / Math.max(layout.width, 1)) * 1.35, 0, 0.35)
+    -Math.sign(delta) *
+    clamp((distance / Math.max(layout.width, 1)) * 0.42, 0, 0.105)
   )
 }
 
 export function shouldSwitchMode(drag: RingDrag, layout: RingLayout) {
-  return (
-    isHorizontalDrag(drag) &&
-    Math.abs(dragDelta(drag)) >= dragThreshold(layout.width)
-  )
+  if (
+    !isHorizontalDrag(drag) ||
+    Math.abs(dragDelta(drag)) < dragThreshold(layout.width)
+  ) {
+    return false
+  }
+  const target: ProxyMode = dragDelta(drag) < 0 ? 'system' : 'tun'
+  return target !== drag.mode
 }
 
 export function isClick(drag: RingDrag) {

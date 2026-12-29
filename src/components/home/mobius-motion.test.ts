@@ -12,14 +12,18 @@ import {
 const layout = { x: 500, y: 280, width: 800 }
 
 describe('Möbius ring gestures', () => {
-  it('switches modes when particles are dragged left or right', () => {
-    for (const delta of [-70, 70]) {
-      const drag = beginDrag(1, 400, 300, 0, 'system')
-      moveDrag(drag, 400 + delta, 302, 120)
-      expect(dragProgress(drag, layout)).toBe(1)
-      expect(Math.sign(dragPhaseOffset(drag, layout))).toBe(Math.sign(delta))
-      expect(shouldSwitchMode(drag, layout)).toBe(true)
-      expect(isClick(drag)).toBe(false)
+  it('selects the system mode on a left drag and TUN on a right drag', () => {
+    for (const mode of ['system', 'tun'] as const) {
+      for (const delta of [-70, 70]) {
+        const drag = beginDrag(1, 400, 300, 0, mode)
+        moveDrag(drag, 400 + delta, 302, 120)
+        expect(dragProgress(drag, layout)).toBe(1)
+        expect(Math.sign(dragPhaseOffset(drag, layout))).toBe(-Math.sign(delta))
+        expect(shouldSwitchMode(drag, layout)).toBe(
+          mode !== (delta < 0 ? 'system' : 'tun'),
+        )
+        expect(isClick(drag)).toBe(false)
+      }
     }
   })
 
