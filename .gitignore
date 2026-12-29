@@ -16,3 +16,5 @@ target
 .vfox
 .claude
 .zed
+# Local portable build artifacts
+/dist-portable/
