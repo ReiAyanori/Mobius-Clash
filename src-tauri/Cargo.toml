@@ -1,10 +1,10 @@
 [package]
 name = "clash-verge"
 version = "2.6.1"
-description = "clash verge"
+description = "Mobius Clash"
 authors = ["zzzgydi", "Tunglies", "wonfen", "MystiPanda"]
 license = "GPL-3.0-only"
-repository = "https://github.com/clash-verge-rev/clash-verge-rev.git"
+repository = "https://github.com/ReiAyanori/Mobius-Clash.git"
 default-run = "clash-verge"
 build = "build.rs"
 edition = "2024"

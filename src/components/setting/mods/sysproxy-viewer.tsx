@@ -1,3 +1,4 @@
+import { SettingsDialog } from './settings-dialog'
 import { EditRounded } from '@mui/icons-material'
 import {
   Autocomplete,
@@ -17,7 +18,6 @@ import { forwardRef, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
-  BaseDialog,
   BaseFieldset,
   BaseSplitChipEditor,
   type DialogRef,
@@ -380,7 +380,7 @@ const SysproxyViewerDialog = ({
   })
 
   return (
-    <BaseDialog
+    <SettingsDialog
       open={open}
       title={t('settings.modals.sysproxy.title')}
       contentSx={{ width: 450, maxHeight: 565 }}
@@ -651,7 +651,7 @@ const SysproxyViewerDialog = ({
           </ListItem>
         )}
       </List>
-    </BaseDialog>
+    </SettingsDialog>
   )
 }
 

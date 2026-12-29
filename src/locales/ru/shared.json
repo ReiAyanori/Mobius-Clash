@@ -68,7 +68,8 @@
   },
   "window": {
     "maximize": "Развернуть",
-    "minimize": "Свернуть"
+    "minimize": "Свернуть",
+    "restore": "Restore"
   },
   "editorModes": {
     "visualization": "Визуализация",

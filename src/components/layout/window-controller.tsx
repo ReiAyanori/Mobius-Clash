@@ -1,6 +1,7 @@
 import { Close, CropSquare, FilterNone, Minimize } from '@mui/icons-material'
 import { Box, IconButton } from '@mui/material'
 import { type PointerEvent, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { useWindowControls } from '@/hooks/use-window'
 import getSystem from '@/utils/get-system'
@@ -40,7 +41,7 @@ export const WindowResizeHandles = () => {
     [currentWindow],
   )
 
-  if (OS !== 'linux' || maximized) return null
+  if (!['linux', 'windows'].includes(OS) || maximized) return null
 
   return (
     <div
@@ -62,9 +63,12 @@ export const WindowResizeHandles = () => {
 
 export const WindowControls = () => {
   const { maximized, minimize, close, toggleMaximize } = useWindowControls()
+  const { t } = useTranslation()
 
   return (
     <Box
+      className="mobius-window-controls"
+      data-tauri-drag-region="false"
       sx={{
         display: 'flex',
         gap: 1,
@@ -98,11 +102,12 @@ export const WindowControls = () => {
 
       {OS === 'windows' && (
         <>
-          <IconButton size="small" sx={{ fontSize: 16 }} onClick={minimize}>
+          <IconButton aria-label={t('shared.window.minimize')} size="small" sx={{ fontSize: 16 }} onClick={minimize}>
             <Minimize fontSize="inherit" color="inherit" />
           </IconButton>
           <IconButton
             size="small"
+            aria-label={maximized ? t('shared.window.restore') : t('shared.window.maximize')}
             sx={{ fontSize: 16 }}
             onClick={toggleMaximize}
           >
@@ -114,6 +119,8 @@ export const WindowControls = () => {
           </IconButton>
           <IconButton
             size="small"
+            className="mobius-window-close"
+            aria-label={t('shared.actions.close')}
             sx={{ fontSize: 16, ':hover': { bgcolor: 'red', color: 'white' } }}
             onClick={close}
           >
@@ -124,11 +131,12 @@ export const WindowControls = () => {
 
       {OS === 'linux' && (
         <>
-          <IconButton size="small" sx={{ fontSize: 16 }} onClick={minimize}>
+          <IconButton aria-label={t('shared.window.minimize')} size="small" sx={{ fontSize: 16 }} onClick={minimize}>
             <Minimize fontSize="inherit" color="inherit" />
           </IconButton>
           <IconButton
             size="small"
+            aria-label={maximized ? t('shared.window.restore') : t('shared.window.maximize')}
             sx={{ fontSize: 16 }}
             onClick={toggleMaximize}
           >
@@ -140,6 +148,8 @@ export const WindowControls = () => {
           </IconButton>
           <IconButton
             size="small"
+            className="mobius-window-close"
+            aria-label={t('shared.actions.close')}
             sx={{ fontSize: 16, ':hover': { bgcolor: 'red', color: 'white' } }}
             onClick={close}
           >

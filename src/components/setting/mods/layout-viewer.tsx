@@ -1,3 +1,4 @@
+import { SettingsDialog } from './settings-dialog'
 import {
   Box,
   Button,
@@ -18,7 +19,6 @@ import { forwardRef, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
-  BaseDialog,
   DialogRef,
   Switch,
   TooltipIcon,
@@ -138,7 +138,7 @@ export const LayoutViewer = forwardRef<DialogRef>((_, ref) => {
   }
 
   return (
-    <BaseDialog
+    <SettingsDialog
       open={open}
       title={t('settings.components.verge.layout.title')}
       contentSx={{ width: 450 }}
@@ -149,24 +149,26 @@ export const LayoutViewer = forwardRef<DialogRef>((_, ref) => {
     >
       <span data-settings-dialog="layout-viewer" />
       <List>
-        <Item data-setting-target="settings.components.verge.layout.fields.preferSystemTitlebar">
-          <ListItemText
-            primary={t(
-              'settings.components.verge.layout.fields.preferSystemTitlebar',
-            )}
-          />
-          <GuardState
-            value={decorated}
-            valueProps="checked"
-            onCatch={onError}
-            onFormat={switchChangeValue}
-            onChange={async () => {
-              await toggleDecorations()
-            }}
-          >
-            <Switch edge="end" />
-          </GuardState>
-        </Item>
+        {OS !== 'windows' && (
+          <Item data-setting-target="settings.components.verge.layout.fields.preferSystemTitlebar">
+            <ListItemText
+              primary={t(
+                'settings.components.verge.layout.fields.preferSystemTitlebar',
+              )}
+            />
+            <GuardState
+              value={decorated}
+              valueProps="checked"
+              onCatch={onError}
+              onFormat={switchChangeValue}
+              onChange={async () => {
+                await toggleDecorations()
+              }}
+            >
+              <Switch edge="end" />
+            </GuardState>
+          </Item>
+        )}
 
         <Item data-setting-target="settings.components.verge.layout.fields.trafficGraph">
           <ListItemText
@@ -621,7 +623,9 @@ export const LayoutViewer = forwardRef<DialogRef>((_, ref) => {
             </Button>
           </GuardState>
           <BrandIconPicker
-            title={t('settings.components.verge.layout.fields.systemProxyTrayIcon')}
+            title={t(
+              'settings.components.verge.layout.fields.systemProxyTrayIcon',
+            )}
             onApply={(path) => applyBrandIcon(path, 'sysproxy')}
           />
         </Item>
@@ -680,7 +684,7 @@ export const LayoutViewer = forwardRef<DialogRef>((_, ref) => {
           />
         </Item>
       </List>
-    </BaseDialog>
+    </SettingsDialog>
   )
 })
 

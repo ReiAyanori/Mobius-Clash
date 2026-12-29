@@ -1,142 +1,108 @@
-import { GitHub, HelpOutlineRounded, Telegram } from '@mui/icons-material'
-import { Box, ButtonGroup, IconButton, Grid } from '@mui/material'
+import {
+  GitHub,
+  ForkRightOutlined,
+  SubjectOutlined,
+  FactCheckOutlined,
+  ChevronRightRounded,
+} from '@mui/icons-material'
+import { Box, IconButton, List, ListItemButton, ListItemIcon, ListItemText } from '@mui/material'
 import { useLockFn } from 'ahooks'
 import { useTranslation } from 'react-i18next'
-
-import { BasePage } from '@/components/base'
+import { useNavigate } from 'react-router'
 import SettingClash from '@/components/setting/setting-clash'
 import SettingSystem from '@/components/setting/setting-system'
 import SettingVergeAdvanced from '@/components/setting/setting-verge-advanced'
 import SettingVergeBasic from '@/components/setting/setting-verge-basic'
 import { SettingsSearch } from '@/components/setting/settings-search'
 import { showNotice } from '@/services/notice-service'
-import { useThemeMode } from '@/services/states'
 import { openExternalUrl } from '@/utils/open-external-url'
+
+const sections = [
+  {
+    id: 'system',
+    title: 'settings.sections.system.title',
+    Panel: SettingSystem,
+  },
+  {
+    id: 'clash',
+    title: 'settings.sections.clash.title',
+    Panel: SettingClash,
+  },
+  {
+    id: 'basic',
+    title: 'settings.components.verge.basic.title',
+    Panel: SettingVergeBasic,
+  },
+  {
+    id: 'advanced',
+    title: 'settings.components.verge.advanced.title',
+    Panel: SettingVergeAdvanced,
+  },
+] as const
 
 const SettingPage = () => {
   const { t } = useTranslation()
-
-  const onError = (err: any) => {
-    showNotice.error(err)
-  }
-
+  const navigate = useNavigate()
+  const onError = (err: any) => showNotice.error(err)
   const toGithubRepo = useLockFn(() =>
-    openExternalUrl('https://github.com/clash-verge-rev/clash-verge-rev').catch(
+    openExternalUrl('https://github.com/ReiAyanori/Mobius-Clash').catch(
       onError,
     ),
   )
-
-  const toGithubDoc = useLockFn(() =>
-    openExternalUrl('https://clash-verge-rev.github.io/index.html').catch(
-      onError,
-    ),
-  )
-
-  const toTelegramChannel = useLockFn(() =>
-    openExternalUrl('https://t.me/clash_verge_re').catch(onError),
-  )
-
-  const mode = useThemeMode()
-  const isDark = mode === 'light' ? false : true
-
   return (
     <SettingsSearch>
       {(searchHeader, results, hidden) => (
-        <BasePage
-          title={t('settings.page.title')}
-          header={
+        <div className="settings-center">
+          <header className="settings-center__toolbar">
+            <div className="settings-center__search">{searchHeader}</div>
             <Box
-              sx={{
-                display: 'flex',
-                gap: 1,
-                flexWrap: 'wrap',
-                alignItems: 'center',
-              }}
+              className="settings-center__actions"
+              role="group"
+              aria-label={t('settings.page.actionsGroupLabel')}
             >
-              {searchHeader}
-              <ButtonGroup
-                variant="contained"
-                aria-label={t('settings.page.actionsGroupLabel')}
+              <IconButton
+                title={t('settings.page.actions.github')}
+                aria-label={t('settings.page.actions.github')}
+                onClick={toGithubRepo}
               >
-                <IconButton
-                  size="medium"
-                  color="inherit"
-                  title={t('settings.page.actions.manual')}
-                  onClick={toGithubDoc}
-                >
-                  <HelpOutlineRounded fontSize="inherit" />
-                </IconButton>
-                <IconButton
-                  size="medium"
-                  color="inherit"
-                  title={t('settings.page.actions.telegram')}
-                  onClick={toTelegramChannel}
-                >
-                  <Telegram fontSize="inherit" />
-                </IconButton>
-
-                <IconButton
-                  size="medium"
-                  color="inherit"
-                  title={t('settings.page.actions.github')}
-                  onClick={toGithubRepo}
-                >
-                  <GitHub fontSize="inherit" />
-                </IconButton>
-              </ButtonGroup>
+                <GitHub fontSize="small" />
+              </IconButton>
             </Box>
-          }
-        >
-          {results}
-          <Grid
-            container
-            spacing={1.5}
-            columns={{ xs: 6, sm: 6, md: 12 }}
-            sx={{ display: hidden ? 'none' : undefined }}
-          >
-            <Grid size={6}>
-              <Box
-                sx={{
-                  borderRadius: 2,
-                  marginBottom: 1.5,
-                  backgroundColor: isDark ? '#282a36' : '#ffffff',
-                }}
+          </header>
+          <div className="settings-center__scroll" data-settings-scroll>
+            {results}
+            <section className="settings-section" hidden={hidden}>
+              <header className="settings-section__heading">
+                <h2>{t('layout.components.navigation.tabs.tools')}</h2>
+              </header>
+              <List component="div" className="settings-section__rows" disablePadding>
+                {[
+                  { path: '/rules', label: t('layout.components.navigation.tabs.rules'), Icon: ForkRightOutlined },
+                  { path: '/logs', label: t('layout.components.navigation.tabs.logs'), Icon: SubjectOutlined },
+                  { path: '/unlock', label: t('layout.components.navigation.tabs.unlock'), Icon: FactCheckOutlined },
+                ].map(({ path, label, Icon }) => (
+                  <ListItemButton key={path} className="tool-link" onClick={() => void navigate(path)}>
+                    <ListItemIcon><Icon fontSize="small" /></ListItemIcon>
+                    <ListItemText primary={label} />
+                    <ChevronRightRounded fontSize="small" />
+                  </ListItemButton>
+                ))}
+              </List>
+            </section>
+            {sections.map(({ id, Panel }) => (
+              <section
+                key={id}
+                id={'settings-panel-' + id}
+                hidden={hidden}
+                className="settings-center__panel"
               >
-                <SettingSystem onError={onError} />
-              </Box>
-              <Box
-                sx={{
-                  borderRadius: 2,
-                  backgroundColor: isDark ? '#282a36' : '#ffffff',
-                }}
-              >
-                <SettingClash onError={onError} />
-              </Box>
-            </Grid>
-            <Grid size={6}>
-              <Box
-                sx={{
-                  borderRadius: 2,
-                  marginBottom: 1.5,
-                  backgroundColor: isDark ? '#282a36' : '#ffffff',
-                }}
-              >
-                <SettingVergeBasic onError={onError} />
-              </Box>
-              <Box
-                sx={{
-                  borderRadius: 2,
-                  backgroundColor: isDark ? '#282a36' : '#ffffff',
-                }}
-              >
-                <SettingVergeAdvanced onError={onError} />
-              </Box>
-            </Grid>
-          </Grid>
-        </BasePage>
+                <Panel onError={onError} />
+              </section>
+            ))}
+          </div>
+        </div>
       )}
     </SettingsSearch>
   )
 }
-
 export default SettingPage

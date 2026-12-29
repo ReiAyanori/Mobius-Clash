@@ -68,7 +68,8 @@
   },
   "window": {
     "maximize": "최대화",
-    "minimize": "최소화"
+    "minimize": "최소화",
+    "restore": "Restore"
   },
   "editorModes": {
     "visualization": "시각화",

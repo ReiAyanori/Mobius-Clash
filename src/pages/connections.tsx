@@ -1,382 +1,119 @@
 import {
-  DeleteForeverRounded,
-  TableChartRounded,
-  TableRowsRounded,
-  ViewColumnRounded,
+  ArrowBackRounded,
+  CloseRounded,
+  DeleteOutlineRounded,
+  LanOutlined,
+  MoreHorizRounded,
+  NorthEastRounded,
+  SouthWestRounded,
 } from '@mui/icons-material'
-import {
-  Box,
-  Button,
-  ButtonGroup,
-  Fab,
-  IconButton,
-  MenuItem,
-  Tooltip,
-  Zoom,
-} from '@mui/material'
+import { Box, Button, IconButton, ListItemButton, Menu, MenuItem, Tooltip, Typography } from '@mui/material'
 import { useLockFn } from 'ahooks'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { closeAllConnections } from 'tauri-plugin-mihomo-api'
+import { closeAllConnections, closeConnection } from 'tauri-plugin-mihomo-api'
 
-import {
-  BaseEmpty,
-  BasePage,
-  BaseSearchBox,
-  BaseStyledSelect,
-  VirtualList,
-} from '@/components/base'
-import {
-  ConnectionDetail,
-  ConnectionDetailRef,
-} from '@/components/connection/connection-detail'
-import { VisibleConnectionRowItem } from '@/components/connection/connection-row-item'
-import { getConnectionStartTime } from '@/components/connection/connection-row-view'
-import type { ConnectionRuleKind } from '@/components/connection/connection-rule'
-import { ConnectionTable } from '@/components/connection/connection-table'
+import { BaseEmpty, BasePage, BaseSearchBox, BaseStyledSelect, VirtualList } from '@/components/base'
+import { ConnectionDetailsPane } from '@/components/connection/connection-detail'
+import { getConnectionHost, getConnectionProcess, getConnectionStartTime, getConnectionRule, formatConnectionChains, formatConnectionTraffic } from '@/components/connection/connection-row-view'
+import { RelativeTime } from '@/components/connection/connection-relative-time'
 import { useConnectionData } from '@/hooks/use-connection-data'
-import { useConnectionSetting } from '@/hooks/use-connection-setting'
 import { usePageSearch } from '@/hooks/use-page-search'
-import { useTrafficData } from '@/hooks/use-traffic-data'
 import { useVisibility } from '@/hooks/use-visibility'
 import { mutate } from '@/services/mutate'
-import parseTraffic from '@/utils/parse-traffic'
+import { showNotice } from '@/services/notice-service'
 
-type OrderFunc = (list: IConnectionsItem[]) => IConnectionsItem[]
+const key = 'layout.components.navigation.tabs.' as const
+type Filter = 'all' | 'active' | 'closed'
+type Order = 'time' | 'total' | 'speed'
+type Network = 'all' | 'tcp' | 'udp'
+type RequestRow = { connection: IConnectionsItem; closed: boolean }
 
-const ORDER_OPTIONS = [
-  {
-    id: 'default',
-    labelKey: 'connections.components.order.default',
-    fn: (list: IConnectionsItem[]) =>
-      list
-        .map((item) => ({ item, startTime: getConnectionStartTime(item) }))
-        .sort((a, b) => b.startTime - a.startTime)
-        .map(({ item }) => item),
-  },
-  {
-    id: 'uploadSpeed',
-    labelKey: 'connections.components.order.uploadSpeed',
-    fn: (list: IConnectionsItem[]) =>
-      list.sort((a, b) => (b.curUpload ?? 0) - (a.curUpload ?? 0)),
-  },
-  {
-    id: 'downloadSpeed',
-    labelKey: 'connections.components.order.downloadSpeed',
-    fn: (list: IConnectionsItem[]) =>
-      list.sort((a, b) => (b.curDownload ?? 0) - (a.curDownload ?? 0)),
-  },
-] as const
-
-type OrderKey = (typeof ORDER_OPTIONS)[number]['id']
-
-type NetworkFilter = 'all' | 'tcp' | 'udp'
-
-let savedNetworkFilter: NetworkFilter = 'all'
-
-const orderFunctionMap = ORDER_OPTIONS.reduce<Record<OrderKey, OrderFunc>>(
-  (acc, option) => {
-    acc[option.id] = option.fn
-    return acc
-  },
-  {} as Record<OrderKey, OrderFunc>,
-)
-
-const EMPTY_CONNECTIONS: IConnectionsItem[] = []
-const ConnectionsPage = () => {
+export default function ConnectionsPage() {
   const { t } = useTranslation()
-  const pageVisible = useVisibility()
+  const visible = useVisibility()
   const { searchState, match, onSearch } = usePageSearch('connections')
-  const hasSearch = searchState.text.length > 0
-  const [curOrderOpt, setCurOrderOpt] = useState<OrderKey>('default')
-  const [networkFilter, setNetworkFilter] =
-    useState<NetworkFilter>(savedNetworkFilter)
-  const hasFilter = networkFilter !== 'all'
-  const [connectionsType, setConnectionsType] = useState<'active' | 'closed'>(
-    'active',
-  )
-
-  const {
-    response: { data: connections },
-    clearClosedConnections,
-  } = useConnectionData({ enabled: pageVisible })
-  const {
-    response: { data: traffic },
-  } = useTrafficData({ enabled: pageVisible })
-
-  const [setting, setSetting] = useConnectionSetting()
-
-  const isTableLayout = setting.layout === 'table'
-
-  const [isColumnManagerOpen, setIsColumnManagerOpen] = useState(false)
-
-  const selectedConnections =
-    connectionsType === 'active'
-      ? (connections?.activeConnections ?? EMPTY_CONNECTIONS)
-      : (connections?.closedConnections ?? EMPTY_CONNECTIONS)
-
-  const filterConn = useMemo(() => {
-    const orderFunc = orderFunctionMap[curOrderOpt]
-
-    if (isTableLayout && !hasSearch && !hasFilter) return selectedConnections
-    if (!hasSearch && !hasFilter) return orderFunc([...selectedConnections])
-
-    const matchConns = selectedConnections.filter((conn) => {
-      const { host, destinationIP, process, network } = conn.metadata
-      if (networkFilter !== 'all' && network !== networkFilter) return false
-      return (
-        !hasSearch ||
-        match(host || '') ||
-        match(destinationIP || '') ||
-        match(process || '') ||
-        conn.chains.some(match)
-      )
-    })
-
-    return orderFunc ? orderFunc(matchConns) : matchConns
-  }, [
-    selectedConnections,
-    isTableLayout,
-    hasSearch,
-    hasFilter,
-    networkFilter,
-    match,
-    curOrderOpt,
-  ])
-
-  const detailRef = useRef<ConnectionDetailRef>(null!)
-  const filterConnRef = useRef(filterConn)
-  filterConnRef.current = filterConn
-  const connectionsTypeRef = useRef(connectionsType)
-  connectionsTypeRef.current = connectionsType
-
-  const selectConnectionsType = useCallback(
-    (type: 'active' | 'closed') => {
-      if (type === connectionsType) return
-      detailRef.current?.close()
-      setIsColumnManagerOpen(false)
-      setConnectionsType(type)
-    },
-    [connectionsType],
-  )
-
-  const showDetailById = useCallback(
-    (id: string, preferredKind: ConnectionRuleKind = 'domain') => {
-      const connection = filterConnRef.current.find((item) => item.id === id)
-      if (connection) {
-        detailRef.current?.open(
-          connection,
-          connectionsTypeRef.current === 'closed',
-          preferredKind,
-        )
-      }
-    },
-    [],
-  )
-
-  const onCloseAll = useLockFn(() =>
-    mutate(() => closeAllConnections(), {
-      id: 'close-all-connections',
-      errorNotice: false,
-    }),
-  )
-
-  const hasTableData = filterConn.length > 0
-
+  const { response: { data }, clearClosedConnections } = useConnectionData({ enabled: visible })
+  const [filter, setFilter] = useState<Filter>('all')
+  const [network, setNetwork] = useState<Network>('all')
+  const [order, setOrder] = useState<Order>('time')
+  const [selected, setSelected] = useState<string | null>(null)
+  const [menu, setMenu] = useState<HTMLElement | null>(null)
+  const active = data.activeConnections
+  const closed = data.closedConnections
+  const all = useMemo<RequestRow[]>(() => {
+    const activeIds = new Set(active.map(c => c.id))
+    return [...active.map(connection => ({ connection, closed: false })), ...closed.filter(c => !activeIds.has(c.id)).map(connection => ({ connection, closed: true }))]
+  }, [active, closed])
+  const filtered = useMemo(() => {
+    const size = (c: IConnectionsItem) => (c.upload || 0) + (c.download || 0)
+    const speed = (c: IConnectionsItem) => Math.max(0, c.curUpload || 0) + Math.max(0, c.curDownload || 0)
+    return all.filter(({ connection: c, closed: ended }) => {
+      if (filter !== 'all' && (filter === 'closed') !== ended) return false
+      if (network !== 'all' && c.metadata.network !== network) return false
+      return !searchState.text || [getConnectionHost(c), getConnectionProcess(c), getConnectionRule(c), c.metadata.destinationIP || '', c.metadata.sourceIP || '', ...c.chains].some(match)
+    }).sort((a,b) => order === 'total' ? size(b.connection) - size(a.connection) : order === 'speed' ? (b.closed ? 0 : speed(b.connection)) - (a.closed ? 0 : speed(a.connection)) : getConnectionStartTime(b.connection) - getConnectionStartTime(a.connection))
+  }, [all, filter, network, order, match, searchState.text])
+  const detail = filtered.find(r => r.connection.id === selected)
+  const onCloseAll = useLockFn(async () => {
+    await mutate(() => closeAllConnections(), { id: 'close-all-connections', errorNotice: false })
+  })
+  const closeOne = useLockFn(async (id: string) => {
+    try { await closeConnection(id) } catch (error) { showNotice.error(error) }
+  })
+  const filters = [
+    { value: 'all' as const, title: t(key + 'allRequests'), count: all.length },
+    { value: 'active' as const, title: t('connections.components.actions.active'), count: active.length },
+    { value: 'closed' as const, title: t('connections.components.actions.closed'), count: closed.length },
+  ]
   return (
-    <BasePage
-      full
-      title={
-        <span style={{ whiteSpace: 'nowrap' }}>
-          {t('connections.page.title')}
-        </span>
-      }
-      contentStyle={{
-        height: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        overflow: 'hidden',
-        borderRadius: '8px',
-        minHeight: 0,
-      }}
-      header={
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <Box sx={{ mx: 1 }}>
-            {t('shared.labels.downloaded')}:{' '}
-            {parseTraffic(traffic?.downTotal || 0)}
-          </Box>
-          <Box sx={{ mx: 1 }}>
-            {t('shared.labels.uploaded')}: {parseTraffic(traffic?.upTotal || 0)}
-          </Box>
-          <IconButton
-            color="inherit"
-            size="small"
-            onClick={() =>
-              setSetting((o) =>
-                o?.layout !== 'table'
-                  ? { ...o, layout: 'table' }
-                  : { ...o, layout: 'list' },
-              )
-            }
-          >
-            {isTableLayout ? (
-              <TableRowsRounded titleAccess={t('shared.actions.listView')} />
-            ) : (
-              <TableChartRounded titleAccess={t('shared.actions.tableView')} />
-            )}
-          </IconButton>
-          <Button size="small" variant="contained" onClick={onCloseAll}>
-            <span style={{ whiteSpace: 'nowrap' }}>
-              {t('shared.actions.closeAll')}
-            </span>
-          </Button>
-        </Box>
-      }
-    >
-      <Box
-        sx={{
-          pt: 1,
-          mb: 0.5,
-          mx: '10px',
-          minHeight: '36px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1,
-          userSelect: 'text',
-          position: 'sticky',
-          top: 0,
-          zIndex: 2,
-        }}
-      >
-        <ButtonGroup sx={{ mr: 1, flexBasis: 'content' }}>
-          <Button
-            size="small"
-            variant={connectionsType === 'active' ? 'contained' : 'outlined'}
-            onClick={() => selectConnectionsType('active')}
-          >
-            {t('connections.components.actions.active')}{' '}
-            {connections?.activeConnections.length}
-          </Button>
-          <Button
-            size="small"
-            variant={connectionsType === 'closed' ? 'contained' : 'outlined'}
-            onClick={() => selectConnectionsType('closed')}
-          >
-            {t('connections.components.actions.closed')}{' '}
-            {connections?.closedConnections.length}
-          </Button>
-        </ButtonGroup>
-        {!isTableLayout && (
-          <BaseStyledSelect
-            value={curOrderOpt}
-            onChange={(e) => setCurOrderOpt(e.target.value as OrderKey)}
-          >
-            {ORDER_OPTIONS.map((option) => (
-              <MenuItem key={option.id} value={option.id}>
-                <span style={{ fontSize: 14 }}>{t(option.labelKey)}</span>
-              </MenuItem>
-            ))}
-          </BaseStyledSelect>
-        )}
-        <BaseStyledSelect
-          style={{ width: 80 }}
-          value={networkFilter}
-          onChange={(e) => {
-            savedNetworkFilter = e.target.value as NetworkFilter
-            setNetworkFilter(savedNetworkFilter)
-          }}
-        >
-          <MenuItem value="all">
-            <span style={{ fontSize: 14 }}>All</span>
-          </MenuItem>
-          <MenuItem value="tcp">
-            <span style={{ fontSize: 14 }}>TCP</span>
-          </MenuItem>
-          <MenuItem value="udp">
-            <span style={{ fontSize: 14 }}>UDP</span>
-          </MenuItem>
-        </BaseStyledSelect>
-        <Box
-          sx={{
-            flex: 1,
-            display: 'flex',
-            alignItems: 'center',
-            '& > *': {
-              flex: 1,
-            },
-          }}
-        >
-          <BaseSearchBox
-            defaultValue={searchState.text}
-            {...searchState}
-            onSearch={onSearch}
-          />
-        </Box>
-        {isTableLayout && hasTableData && (
-          <Tooltip title={t('connections.components.columnManager.title')}>
-            <IconButton
-              size="small"
-              aria-label={t('connections.components.columnManager.title')}
-              onClick={() => setIsColumnManagerOpen(true)}
-              sx={{ flex: '0 0 auto' }}
-            >
-              <ViewColumnRounded fontSize="small" />
-            </IconButton>
-          </Tooltip>
-        )}
-      </Box>
-
-      {!hasTableData ? (
-        <BaseEmpty />
-      ) : isTableLayout ? (
-        <ConnectionTable
-          connections={filterConn}
-          onShowDetail={showDetailById}
-          columnManagerOpen={isColumnManagerOpen}
-          onCloseColumnManager={() => setIsColumnManagerOpen(false)}
-        />
-      ) : (
-        <VirtualList
-          key={connectionsType}
-          count={filterConn.length}
-          estimateSize={56}
-          renderItem={(i) => (
-            <VisibleConnectionRowItem
-              connection={filterConn[i]}
-              closed={connectionsType === 'closed'}
-              onShowDetail={showDetailById}
-            />
-          )}
-          style={{
-            flex: 1,
-            borderRadius: '8px',
-            WebkitOverflowScrolling: 'touch',
-            overscrollBehavior: 'contain',
-          }}
-        />
-      )}
-      <ConnectionDetail ref={detailRef} />
-      <Zoom
-        in={connectionsType === 'closed' && filterConn.length > 0}
-        unmountOnExit
-      >
-        <Fab
-          size="medium"
-          variant="extended"
-          sx={{
-            position: 'absolute',
-            right: 16,
-            bottom: isTableLayout ? 70 : 16,
-          }}
-          color="primary"
-          onClick={() => clearClosedConnections()}
-        >
-          <DeleteForeverRounded sx={{ mr: 1 }} fontSize="small" />
-          {t('shared.actions.clear')}
-        </Fab>
-      </Zoom>
+    <BasePage full title={t(key + 'requests')} header={<IconButton size="small" aria-label={t('shared.actions.showDetails')} onClick={e => setMenu(e.currentTarget)}><MoreHorizRounded /></IconButton>} contentStyle={{ height: '100%', minHeight: 0, overflow: 'hidden' }}>
+      <div className="requests-page">
+        <div className="requests-list-area">
+          <div className="requests-search"><BaseSearchBox defaultValue={searchState.text} {...searchState} onSearch={onSearch} /></div>
+          <div className="requests-filters">
+            {filters.map(({ value, title, count }) => <Button key={value} size="small" aria-pressed={filter === value} className={filter === value ? 'request-filter selected' : 'request-filter'} onClick={() => {setFilter(value); setSelected(null)}}>{title} {count}</Button>)}
+          </div>
+          <div className="requests-options">
+            <BaseStyledSelect value={network} onChange={e => setNetwork(e.target.value as Network)} inputProps={{ 'aria-label': t('connections.components.fields.type') }}>
+              <MenuItem value="all">{t(key + 'allRequests')}</MenuItem><MenuItem value="tcp">TCP</MenuItem><MenuItem value="udp">UDP</MenuItem>
+            </BaseStyledSelect>
+            <BaseStyledSelect value={order} onChange={e => setOrder(e.target.value as Order)} inputProps={{ 'aria-label': t(key + 'requestOrder') }}>
+              <MenuItem value="time">{t('connections.components.fields.time')}</MenuItem><MenuItem value="total">{t(key + 'trafficTotal')}</MenuItem><MenuItem value="speed">{t('connections.components.fields.dlSpeed')} / {t('connections.components.fields.ulSpeed')}</MenuItem>
+            </BaseStyledSelect>
+          </div>
+          {filtered.length === 0 ? <BaseEmpty /> : <VirtualList count={filtered.length} estimateSize={80} getItemKey={i => filtered[i].connection.id} style={{ flex: 1, minHeight: 0 }} renderItem={i => {
+            const { connection: c, closed: ended } = filtered[i]
+            return <div className="request-line">
+              <ListItemButton selected={selected === c.id} onClick={() => setSelected(c.id)} className="request-line__select">
+                <span className={'request-status-dot' + (ended ? ' ended' : '')} aria-label={ended ? t('connections.components.actions.closed') : t('connections.components.actions.active')} />
+                <div className="request-line__body">
+                  <div className="request-line__host">{getConnectionHost(c)}</div>
+                  <div className="request-line__meta">{[c.metadata.network?.toUpperCase(), getConnectionProcess(c), getConnectionRule(c)].filter(Boolean).join(' · ')}</div>
+                  <div className="request-line__meta">{formatConnectionChains(c.chains) || '—'}</div>
+                </div>
+                <div className="request-line__traffic">
+                  <span><SouthWestRounded />{formatConnectionTraffic(c.download)}</span>
+                  <span><NorthEastRounded />{formatConnectionTraffic(c.upload)}</span>
+                  <span><RelativeTime start={c.start} /></span>
+                </div>
+              </ListItemButton>
+              {!ended && <Tooltip title={t('connections.components.actions.closeConnection')}><IconButton size="small" aria-label={t('connections.components.actions.closeConnection')} onClick={() => void closeOne(c.id)}><CloseRounded fontSize="small" /></IconButton></Tooltip>}
+            </div>
+          }} />}
+          <Typography className="requests-history-note" variant="caption" color="text.secondary">{t(key + 'historyLimit')}</Typography>
+        </div>
+        <aside className={'requests-detail-area' + (detail ? ' has-selection' : '')}>
+          {detail ? <>
+            <div className="requests-detail-header"><IconButton size="small" onClick={() => setSelected(null)} aria-label={t('shared.actions.close')}><ArrowBackRounded fontSize="small" /></IconButton><Typography sx={{ fontWeight: 600 }}>{t(key + 'requestDetail')}</Typography></div>
+            <ConnectionDetailsPane key={detail.connection.id} data={detail.connection} closed={detail.closed} onClose={() => setSelected(null)} />
+          </> : <div className="requests-overview"><LanOutlined sx={{ fontSize: 38, opacity: .5 }} /><Typography sx={{ fontWeight: 600 }}>{t(key + 'requestHistory')}</Typography><Typography variant="caption" color="text.secondary">{t(key + 'selectRequest')}</Typography><div className="requests-overview-count"><strong>{active.length}</strong><span>{t(key + 'activeRequests')}</span></div><div className="requests-overview-count"><strong>{all.length}</strong><span>{t(key + 'requestCount')}</span></div></div>}
+        </aside>
+      </div>
+      <Menu anchorEl={menu} open={!!menu} onClose={() => setMenu(null)}>
+        <MenuItem disabled={!active.length} onClick={() => { setMenu(null); void onCloseAll() }}><CloseRounded fontSize="small" sx={{ mr: 1 }} />{t('shared.actions.closeAll')}</MenuItem>
+        <MenuItem disabled={!closed.length} onClick={() => { setMenu(null); clearClosedConnections(); setSelected(null) }}><DeleteOutlineRounded fontSize="small" sx={{ mr: 1 }} />{t('shared.actions.clear')} · {t('connections.components.actions.closed')}</MenuItem>
+      </Menu>
     </BasePage>
   )
 }
-
-export default ConnectionsPage

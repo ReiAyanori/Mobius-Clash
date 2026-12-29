@@ -1,3 +1,4 @@
+import { SettingsDialog } from './settings-dialog'
 import { ContentCopy } from '@mui/icons-material'
 import {
   Alert,
@@ -15,7 +16,7 @@ import { useLockFn } from 'ahooks'
 import { useRef, useState, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { BaseDialog, DialogRef, Switch } from '@/components/base'
+import { DialogRef, Switch } from '@/components/base'
 import { useClashInfo } from '@/hooks/use-clash'
 import { useVerge } from '@/hooks/use-verge'
 import { showNotice } from '@/services/notice-service'
@@ -115,7 +116,7 @@ export function ControllerViewer({ ref }: { ref?: Ref<DialogRef> }) {
   )
 
   return (
-    <BaseDialog
+    <SettingsDialog
       open={open}
       title={t('settings.sections.externalController.title')}
       contentSx={{ width: 400 }}
@@ -251,6 +252,6 @@ export function ControllerViewer({ ref }: { ref?: Ref<DialogRef> }) {
             : t('settings.sections.externalController.messages.secretCopied')}
         </Alert>
       </Snackbar>
-    </BaseDialog>
+    </SettingsDialog>
   )
 }

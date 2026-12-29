@@ -78,15 +78,23 @@ export function dragPhaseOffset(drag: RingDrag, layout: RingLayout) {
   )
 }
 
-export function shouldSwitchMode(drag: RingDrag, layout: RingLayout) {
+export function dragTargetMode(
+  drag: RingDrag,
+  layout: RingLayout,
+): ProxyMode | null {
   if (
     !isHorizontalDrag(drag) ||
     Math.abs(dragDelta(drag)) < dragThreshold(layout.width)
   ) {
-    return false
+    return null
   }
-  const target: ProxyMode = dragDelta(drag) < 0 ? 'system' : 'tun'
-  return target !== drag.mode
+  // Screen direction always selects an explicit mode, not a relative toggle.
+  return dragDelta(drag) < 0 ? 'system' : 'tun'
+}
+
+export function shouldSwitchMode(drag: RingDrag, layout: RingLayout) {
+  const target = dragTargetMode(drag, layout)
+  return target !== null && target !== drag.mode
 }
 
 export function isClick(drag: RingDrag) {

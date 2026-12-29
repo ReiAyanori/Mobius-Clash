@@ -1,3 +1,4 @@
+import { SettingsDialog } from './settings-dialog'
 import {
   Box,
   Button,
@@ -13,7 +14,6 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
-  BaseDialog,
   BaseSplitChipEditor,
   TooltipIcon,
   DialogRef,
@@ -149,7 +149,7 @@ export function TunViewer({ ref }: { ref?: Ref<DialogRef> }) {
   })
 
   return (
-    <BaseDialog
+    <SettingsDialog
       open={open}
       title={
         <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
@@ -412,6 +412,6 @@ export function TunViewer({ ref }: { ref?: Ref<DialogRef> }) {
           )}
         />
       </List>
-    </BaseDialog>
+    </SettingsDialog>
   )
 }

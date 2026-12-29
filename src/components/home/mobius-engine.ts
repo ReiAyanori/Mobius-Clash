@@ -3,12 +3,12 @@ import {
   clamp,
   dragPhaseOffset,
   dragProgress,
+  dragTargetMode,
   ease,
   isClick,
   mix,
   modeDirection,
   moveDrag,
-  shouldSwitchMode,
   type ProxyMode,
   type RingDrag,
 } from './mobius-motion'
@@ -182,7 +182,7 @@ export function startMobius(
   fallback: HTMLCanvasElement,
   host: HTMLElement,
   initial: MobiusState,
-  onReverse: () => void,
+  onSelectMode: (mode: ProxyMode) => void,
   onToggle: () => void,
 ) {
   const dots = makeDots()
@@ -661,7 +661,14 @@ export function startMobius(
       return
     }
     event.preventDefault()
-    gesture = beginDrag(event.pointerId, x, y, event.timeStamp, state.mode)
+    // Hit testing is ring-local, but gesture direction must be screen-relative.
+    gesture = beginDrag(
+      event.pointerId,
+      event.clientX,
+      event.clientY,
+      event.timeStamp,
+      state.mode,
+    )
     armed = false
     dragPhaseTarget = 0
     dragPhaseApplied = 0
@@ -679,9 +686,10 @@ export function startMobius(
         wake()
         return
       }
-      moveDrag(gesture, position.x, position.y, event.timeStamp)
+      moveDrag(gesture, event.clientX, event.clientY, event.timeStamp)
       dragPhaseTarget = dragPhaseOffset(gesture, layout)
-      armed = shouldSwitchMode(gesture, layout)
+      const target = dragTargetMode(gesture, layout)
+      armed = target !== null && target !== state.mode
       host.dataset.ringDrag = armed ? 'armed' : 'active'
       wake()
       return
@@ -696,18 +704,18 @@ export function startMobius(
     if (current?.id !== event.pointerId) return
     const { x, y } = point(event)
     if (event.type === 'pointerup') {
-      moveDrag(current, x, y, event.timeStamp)
+      moveDrag(current, event.clientX, event.clientY, event.timeStamp)
     }
     const canCommit =
       event.type === 'pointerup' && !state.pending && available()
-    const switchMode = canCommit && shouldSwitchMode(current, layout)
+    const target = canCommit ? dragTargetMode(current, layout) : null
     const click = canCommit && isClick(current)
     // Abandon any unrendered drag displacement; coast from the actual phase.
     dragPhaseTarget = dragPhaseApplied
     if (click) dragVelocity = 0
     clearGesture()
     wake()
-    if (switchMode) onReverse()
+    if (target !== null && target !== state.mode) onSelectMode(target)
     else if (click) {
       clickBurst(x, y)
       onToggle()

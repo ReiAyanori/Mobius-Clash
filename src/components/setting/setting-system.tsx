@@ -25,14 +25,20 @@ const SettingSystem = ({ onError }: Props) => {
 
   return (
     <SettingList title={t('settings.sections.system.title')}>
-      <Box data-setting-target="settings.sections.system.toggles.tunMode">
+      <Box
+        className="settings-system-control"
+        data-setting-target="settings.sections.system.toggles.tunMode"
+      >
         <ProxyControlSwitches
           label={t('settings.sections.system.toggles.tunMode')}
           onError={onError}
         />
       </Box>
 
-      <Box data-setting-target="settings.sections.system.toggles.systemProxy">
+      <Box
+        className="settings-system-control"
+        data-setting-target="settings.sections.system.toggles.systemProxy"
+      >
         <ProxyControlSwitches
           label={t('settings.sections.system.toggles.systemProxy')}
           onError={onError}

@@ -1,0 +1,457 @@
+// Islands Design System — only the settings workspace and its contextual dialogs.
+// 4/8px rhythm, 44px control rows, neutral surfaces, theme-aware accent,
+// 8/12/16px radii, no gradients or permanent glass/blur.
+@mixin settings-tokens {
+  --si-canvas: color-mix(in srgb, var(--si-theme-background, #f5f5f5) 18%, #e0e5ed);
+  --si-island: color-mix(in srgb, var(--si-theme-background, #f5f5f5) 5%, #fff);
+  --si-surface: #f5f6f8;
+  --si-hover: #eef1f5;
+  --si-control: #f5f6f8;
+  --si-text: var(--si-theme-text, #20242b);
+  --si-muted: var(--si-theme-muted, #5e6672);
+  --si-line: #d8dde5;
+  --si-accent: var(--si-theme-accent, var(--primary-main, #007aff));
+  --si-selected: color-mix(in srgb, var(--si-accent) 10%, var(--si-island));
+  --si-focus: color-mix(in srgb, var(--si-accent) 80%, var(--si-text));
+  --si-elevation: 0 12px 32px #1118271a;
+  --si-r-sm: 8px;
+  --si-r-md: 12px;
+  --si-r-lg: 16px;
+  --si-fast: 140ms;
+  --si-normal: 180ms;
+  --si-ease: cubic-bezier(.2, .8, .2, 1);
+}
+@mixin settings-dark {
+  --si-canvas: color-mix(in srgb, var(--si-theme-background, #2e303d) 12%, #181b22);
+  --si-island: color-mix(in srgb, var(--si-theme-background, #2e303d) 38%, #292b34);
+  --si-surface: #30343d;
+  --si-hover: #363b45;
+  --si-control: #343842;
+  --si-text: var(--si-theme-text, #f0f1f4);
+  --si-muted: var(--si-theme-muted, #b6bdc9);
+  --si-line: #515764;
+  --si-selected: color-mix(in srgb, var(--si-accent) 20%, var(--si-island));
+  --si-focus: color-mix(in srgb, var(--si-accent) 64%, #fff);
+  --si-elevation: 0 12px 32px #0004;
+}
+.layout.workspace.MuiDialog-paper,
+.settings-contextual {
+  @include settings-tokens;
+  &.workspace--dark, &.settings-contextual--dark { @include settings-dark; }
+  .MuiButtonBase-root, .MuiInputBase-root, .MuiSwitch-track, .MuiSwitch-switchBase {
+    transition-duration: var(--si-fast);
+    transition-timing-function: var(--si-ease);
+  }
+  .Mui-focusVisible, :focus-visible {
+    outline: 2px solid var(--si-focus) !important;
+    outline-offset: -2px;
+  }
+  [data-search-highlight] {
+    outline: 2px solid var(--si-focus) !important;
+    outline-offset: -2px;
+  }
+}
+
+.layout.workspace.MuiDialog-paper {
+  margin: 0;
+  width: min(96vw, 1240px);
+  height: 94vh;
+  max-width: none;
+  max-height: none;
+  border-radius: var(--si-r-lg);
+  background-color: var(--si-canvas) !important;
+  background-image: none;
+  color: var(--si-text);
+  box-shadow: var(--si-elevation);
+  --home-surface: var(--si-surface);
+  --tool-action: var(--si-focus);
+  --home-selected: var(--si-selected);
+
+  > header {
+    flex: 0 0 46px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px 0 20px;
+    border: 0;
+    .MuiTypography-root {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: .01em;
+    }
+    .MuiIconButton-root {
+      width: 36px;
+      height: 36px;
+      color: var(--si-muted);
+      border-radius: var(--si-r-sm);
+      &:hover { background: var(--si-hover); color: var(--si-text); }
+    }
+  }
+  .layout-content {
+    min-height: 0;
+    gap: 14px;
+    padding: 0 14px 14px;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+  .layout-content__left {
+    flex: 0 0 184px;
+    width: 184px;
+    min-width: 0;
+    background: var(--si-island);
+    border: 0;
+    border-radius: var(--si-r-md);
+    padding: 0 0 6px;
+  }
+  .layout-content__right {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--si-island);
+    border-radius: var(--si-r-md);
+    .the-content {
+      inset: 0;
+      min-width: 0;
+      overflow: auto;
+    }
+  }
+  .layout-content .layout-content__left .the-logo {
+    height: 54px;
+    flex: 0 0 54px;
+    padding-inline: 16px;
+    > div { width: 118px; }
+    .the-newbtn { right: 4px; }
+  }
+  .the-menu {
+    padding: 4px 8px;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .the-menu li.MuiListItem-root {
+    padding: 2px 0;
+    max-width: none;
+  }
+  .the-menu .MuiListItemButton-root {
+    box-sizing: border-box;
+    min-height: 38px;
+    margin: 0;
+    padding: 6px 10px;
+    border-radius: var(--si-r-sm);
+    gap: 10px;
+    color: var(--si-muted);
+    transition: background-color var(--si-fast), color var(--si-fast);
+    &:hover, &:active { background: var(--si-hover); color: var(--si-text); }
+    &.Mui-selected, &.Mui-selected:hover {
+      background: var(--si-selected);
+      color: var(--si-text);
+    }
+    .MuiListItemIcon-root {
+      min-width: 0;
+      margin: 0;
+      color: inherit;
+      .MuiSvgIcon-root { font-size: 20px; }
+    }
+    .MuiListItemText-root { margin: 0; text-align: start; }
+    .MuiListItemText-primary { font-size: 13px; font-weight: 500; color: inherit; }
+    &.Mui-selected .MuiListItemText-primary { font-weight: 650; }
+  }
+  &.layout--nav-collapsed {
+    --layout-nav-item-size: 44px;
+    --layout-nav-item-radius: 8px;
+    --layout-nav-logo-size: 52px;
+    .the-menu { padding-inline: 0; }
+  }
+  // Preserve the feature layout and action availability of the existing toolbox.
+  .network-tools {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    > div:first-child .MuiButton-root { color: var(--tool-action); }
+    > div:nth-child(n + 2) { border-radius: 10px; }
+    > div:has(> .MuiBox-root > .MuiTypography-subtitle1) {
+      padding: 8px 12px;
+      background: var(--home-surface);
+    }
+  }
+  @media (max-width: 760px) {
+    .layout-content { padding: 0 8px 8px; gap: 8px; }
+    .layout-content__left { flex-basis: 144px; width: 144px; }
+    .layout-content .layout-content__left .the-logo { padding-inline: 8px; }
+    .the-menu .MuiListItemButton-root { gap: 6px; padding-inline: 6px; }
+  }
+  @media (max-width: 520px) {
+    width: calc(100vw - 12px);
+    height: calc(100vh - 12px);
+    .layout-content__left { flex-basis: 108px; width: 108px; }
+    .the-logo > div { max-width: 84px; }
+    .the-menu .MuiListItemButton-root { gap: 4px; padding-inline: 4px; }
+    .the-menu .MuiListItemText-primary { font-size: 12px; overflow-wrap: anywhere; }
+  }
+}
+
+// The settings center is a single content island, not a collection of cards.
+.settings-search-root {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+}
+.settings-center {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  color: var(--si-text);
+  font-size: 14px;
+  line-height: 1.5;
+  [hidden] { display: none !important; }
+
+  &__toolbar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 16px 20px 8px;
+  }
+  &__search { flex: 1 1 230px; min-width: 0; max-width: 420px; }
+  &__actions {
+    display: flex;
+    gap: 4px;
+    .MuiIconButton-root {
+      color: var(--si-muted);
+      width: 36px;
+      height: 36px;
+      border-radius: var(--si-r-sm);
+      &:hover { background: var(--si-hover); color: var(--si-text); }
+    }
+  }
+  &__categories {
+    flex: 0 0 auto;
+    margin: 0 20px;
+    border-bottom: 1px solid var(--si-line);
+    .MuiTabs-root { min-height: 42px; }
+    .MuiTabs-indicator { height: 2px; border-radius: 2px; background: var(--si-accent); }
+    .MuiTabs-flexContainer, .MuiTabs-list { gap: 12px; }
+    .MuiTab-root {
+      min-height: 42px;
+      min-width: 0;
+      padding: 8px 10px;
+      text-transform: none;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--si-muted);
+      border-radius: var(--si-r-sm) var(--si-r-sm) 0 0;
+      &:hover { background: var(--si-hover); color: var(--si-text); }
+      &.Mui-selected { color: var(--si-text); font-weight: 650; }
+      .MuiSvgIcon-root { font-size: 18px; }
+    }
+  }
+  &__scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-gutter: stable;
+    padding: 12px 20px 20px;
+    overscroll-behavior: contain;
+  }
+  &__panel:not([hidden]) { animation: settings-reveal var(--si-normal) var(--si-ease) both; }
+  @media (max-width: 760px) {
+    &__toolbar { padding: 12px 12px 8px; }
+    &__categories { margin-inline: 12px; }
+    &__scroll { padding: 12px; }
+  }
+}
+@keyframes settings-reveal {
+  from { opacity: .5; }
+  to { opacity: 1; }
+}
+.settings-search-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  .MuiTextField-root { min-width: 0; }
+  .MuiOutlinedInput-root {
+    min-height: 38px;
+    border-radius: var(--si-r-sm);
+    background: var(--si-control);
+    font-size: 13px;
+    color: var(--si-text);
+    .MuiOutlinedInput-notchedOutline { border-color: transparent; }
+    &.Mui-focused .MuiOutlinedInput-notchedOutline { border-color: var(--si-focus); border-width: 1px; }
+  }
+  .MuiInputAdornment-root { color: var(--si-muted); margin-right: 6px; }
+  .MuiIconButton-root { width: 36px; height: 36px; color: var(--si-muted); }
+}
+.settings-search-results {
+  .MuiListItemButton-root { min-height: 48px; border-radius: var(--si-r-sm); margin-block: 2px; }
+  .Mui-selected, .Mui-selected:hover { background: var(--si-selected); }
+  .MuiListItemText-primary { color: var(--si-text); font-size: 14px; }
+  .MuiListItemText-secondary { color: var(--si-muted); font-size: 12px; line-height: 1.5; }
+}
+
+.settings-section {
+  width: 100%;
+  max-width: 900px;
+  &__heading {
+    padding: 8px 8px 12px;
+    h2 { margin: 0; font-size: 16px; font-weight: 650; line-height: 1.5; }
+  }
+  &__rows {
+    background: var(--si-surface);
+    border-radius: var(--si-r-md);
+    padding: 4px 8px;
+  }
+}
+.settings-row.MuiListItem-root {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: 12px;
+  min-height: 46px;
+  box-sizing: border-box;
+  padding: 6px 12px;
+  border-radius: var(--si-r-sm);
+  color: var(--si-text);
+  transition: background var(--si-fast) var(--si-ease);
+  &:hover { background: var(--si-hover); }
+  &.settings-row--action { position: relative; padding: 0; gap: 4px; }
+  > .MuiListItemText-root { flex: 1 1 140px; min-width: 0; margin: 0; }
+  .MuiListItemText-secondary { color: var(--si-muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+}
+.settings-row__label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.settings-row__controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  gap: 8px;
+  .MuiInputBase-root { max-width: 100%; font-size: 13px; }
+  .MuiOutlinedInput-root {
+    border-radius: var(--si-r-sm);
+    background: var(--si-island);
+    .MuiOutlinedInput-notchedOutline { border-color: var(--si-line); }
+    &.Mui-focused .MuiOutlinedInput-notchedOutline { border-color: var(--si-focus); }
+  }
+  .MuiTypography-root { font-size: 13px; color: var(--si-muted); }
+  .MuiButton-root { min-width: 0; white-space: nowrap; }
+}
+.settings-row__action.MuiListItemButton-root {
+  flex: 1 1 auto;
+  min-height: 46px;
+  min-width: 0;
+  padding: 8px 12px;
+  gap: 8px;
+  border-radius: var(--si-r-sm);
+  &:hover { background: transparent; }
+  .MuiListItemText-root { min-width: 0; margin: 0; }
+  .settings-row__chevron { flex-shrink: 0; font-size: 20px; color: var(--si-muted); margin-left: auto; }
+}
+.settings-row__extra { display: flex; position: absolute; right: 40px; align-items: center; }
+.settings-row--action:has(.settings-row__extra) .settings-row__action { padding-right: 12px; }
+.settings-row--action:has(.settings-row__extra) .MuiListItemText-root { padding-right: 32px; }
+.settings-system-control {
+  padding: 0 12px;
+  border-radius: var(--si-r-sm);
+  > .MuiBox-root { padding: 0; }
+  > .MuiBox-root > .MuiBox-root { min-height: 46px; padding: 6px 0; border-radius: 0; background: transparent; }
+  .MuiTypography-root { font-size: 14px; }
+  &:hover { background: var(--si-hover); }
+}
+.settings-contextual {
+  .MuiDialog-paper {
+    background-color: var(--si-island) !important;
+    background-image: none;
+    color: var(--si-text);
+    box-shadow: var(--si-elevation);
+    border-radius: var(--si-r-md);
+    max-height: calc(100vh - 36px);
+  }
+  .MuiDialogTitle-root { padding: 16px 20px 12px; font-size: 16px; font-weight: 650; }
+  .MuiDialogContent-root { padding: 8px 20px 16px; border: 0; }
+  .MuiDialogActions-root { padding: 12px 20px 16px; gap: 8px; }
+  .MuiButton-root { border-radius: var(--si-r-sm); text-transform: none; min-height: 34px; box-shadow: none; }
+  .MuiOutlinedInput-root { border-radius: var(--si-r-sm); }
+  .MuiListSubheader-root { background: var(--si-island); color: var(--si-text); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .layout.workspace.MuiDialog-paper *,
+  .settings-contextual * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+// Desktop toggle: compact rectangular mechanics, not a generic mobile pill.
+// A visible thumb position and boundary communicate both states without color alone.
+.settings-center, .settings-contextual {
+  .MuiSwitch-root {
+    width: 36px;
+    height: 22px;
+    padding: 0;
+    margin: 0;
+    flex: 0 0 36px;
+    overflow: visible;
+    cursor: pointer;
+    .MuiSwitch-track {
+      box-sizing: border-box;
+      width: 36px;
+      height: 22px;
+      border-radius: 6px;
+      background-color: var(--si-line);
+      border: 1px solid var(--si-muted);
+      opacity: .8;
+      transition: background-color var(--si-fast) var(--si-ease), border-color var(--si-fast) var(--si-ease);
+    }
+    .MuiSwitch-switchBase {
+      margin: 3px;
+      padding: 0;
+      color: #f7f8fa;
+      transform: translateX(0);
+      transition: transform var(--si-normal) var(--si-ease);
+      &.Mui-checked {
+        transform: translateX(14px);
+        color: #fff;
+        + .MuiSwitch-track {
+          background-color: var(--si-accent);
+          border: 1px solid var(--si-accent);
+          opacity: 1;
+        }
+      }
+      &.Mui-disabled + .MuiSwitch-track { opacity: .35; }
+      &.Mui-disabled .MuiSwitch-thumb { opacity: .65; }
+      .MuiSwitch-thumb {
+        box-sizing: border-box;
+        width: 16px;
+        height: 16px;
+        border-radius: 4px;
+        border: 1px solid color-mix(in srgb, currentColor 82%, #000);
+        box-shadow: none;
+      }
+      &.Mui-focusVisible .MuiSwitch-thumb { color: inherit; border-width: 1px; }
+    }
+    &:has(input:focus-visible) {
+      outline: 2px solid var(--si-focus) !important;
+      outline-offset: 3px;
+      border-radius: 6px;
+    }
+    &:has(input:disabled) { cursor: not-allowed; }
+  }
+}

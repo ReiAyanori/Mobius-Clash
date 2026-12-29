@@ -16,7 +16,12 @@
   --power-warm: #a74237;
   --shadow: rgba(39, 61, 90, 0.15);
   --home-surface: var(--glass);
+  --dashboard-dot: rgba(72, 91, 114, 0.17);
+  background-image: radial-gradient(circle at center, var(--dashboard-dot) 1.25px, transparent 1.65px);
+  background-size: 13px 13px;
+  background-position: center;
   &[data-mode='dark'] {
+    --dashboard-dot: rgba(205, 215, 234, 0.14);
     --glass: rgba(47, 55, 73, 0.63);
     --edge: rgba(255, 255, 255, 0.22);
     --home-selected: rgba(255, 255, 255, 0.16);
@@ -183,92 +188,6 @@
     border-style: dashed;
   }
 }
-.layout.workspace.MuiDialog-paper {
-  margin: 0;
-  width: 94vw;
-  height: 92vh;
-  max-width: none;
-  max-height: none;
-  border-radius: 16px;
-  --home-surface: #f3f6fb;
-  --tool-action: #155ea1;
-  &.workspace--dark {
-    --home-surface: #192134;
-    --tool-action: #9cdcff;
-  }
-  .network-tools > div:first-child .MuiButton-root {
-    color: var(--tool-action);
-  }
-  .layout-content__left {
-    background: var(--home-surface);
-  }
-  .network-tools > div:nth-child(n + 2) {
-    border-radius: 10px;
-  }
-  .network-tools > div:has(> .MuiBox-root > .MuiTypography-subtitle1) {
-    padding: 8px 12px;
-    background: var(--home-surface);
-  }
-  --home-selected: var(--mui-palette-action-selected, rgba(128, 150, 190, 0.2));
-  > header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 6px 12px 6px 20px;
-    border-bottom: 1px solid var(--divider-color);
-  }
-  .layout-content__right {
-    min-width: 0;
-    overflow: auto;
-  }
-  .the-content {
-    min-width: 480px;
-    overflow: auto;
-  }
-  .layout-content .layout-content__left .the-logo {
-    height: 52px;
-    flex: 0 0 52px;
-    padding-inline: 12px;
-    > div {
-      width: 110px;
-    }
-    .the-newbtn {
-      right: 4px;
-    }
-  }
-  .the-menu li.MuiListItem-root {
-    padding: 1px 0;
-  }
-  .the-menu .MuiListItemButton-root {
-    min-height: 38px;
-    padding-block: 4px;
-  }
-  .the-menu .MuiListItemText-primary {
-    font-size: 14px;
-    font-weight: 500;
-  }
-  .Mui-focusVisible {
-    outline: 2px solid currentColor;
-    outline-offset: -3px;
-  }
-  .network-tools {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 16px;
-  }
-  @media (max-width: 760px) {
-    .layout-content__left {
-      flex-basis: 148px;
-    }
-    .the-logo {
-      padding: 0 6px;
-    }
-    .the-traffic > div {
-      padding: 0 4px;
-    }
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .home-dashboard * {
     transition: none !important;
@@ -288,4 +207,47 @@
 
 .home-profile__usage {
   flex: 1 1 70px;
+}
+
+// Native Windows chrome is disabled; the brand bar uses the same app theme.
+.windows.console-window.MuiPaper-root .the_titlebar {
+  position: relative;
+  z-index: 1500;
+  flex: 0 0 36px;
+  height: 36px;
+  padding: 4px 8px 4px 12px;
+  align-items: center;
+  justify-content: space-between;
+  color: inherit;
+  background: inherit;
+  .the_titlebar-drag-region {
+    min-width: 0;
+    align-self: stretch;
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    user-select: none;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .015em;
+    img { width: 23px; height: 23px; pointer-events: none; }
+    span { pointer-events: none; }
+  }
+  .mobius-window-controls {
+    flex-shrink: 0;
+    gap: 3px;
+    > button {
+      height: 29px;
+      width: 34px;
+      border-radius: 7px;
+      color: inherit;
+      &:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
+      &.mobius-window-close:hover { background: #e64c4c; color: white; }
+    }
+  }
+}
+// Keep the application title bar accessible when the settings dialog is open.
+body:has(.windows.console-window .the_titlebar) .layout.workspace.MuiDialog-paper {
+  height: calc(94vh - 36px);
+  margin-top: 36px;
 }

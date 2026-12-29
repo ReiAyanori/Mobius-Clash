@@ -29,7 +29,6 @@ import {
   Typography,
   alpha,
 } from '@mui/material'
-import { useLockFn } from 'ahooks'
 import {
   memo,
   useCallback,
@@ -61,9 +60,11 @@ import { showNotice } from '@/services/notice-service'
 import {
   findCurrentGroupMember,
   getRecord,
+  isIdleChain,
   isInteractableMember,
   memberDetails,
   resolveMember,
+  type InteractableProxyMember,
   type InteractableProxyMemberOccurrence,
   type ProxyGroupView,
   type ProxyViewV1,
@@ -136,6 +137,49 @@ const SELECTABLE_GROUP_TYPES = ['Selector', 'URLTest', 'Fallback']
 
 const ENTRY_SELECT = 'entry'
 const levelSelect = (groupName: string) => `level:${groupName}`
+
+const isDelayTestMember = (
+  member: ResolvedProxyMember,
+): member is InteractableProxyMember =>
+  isInteractableMember(member) &&
+  !isIdleChain(member) &&
+  member.ref.name !== 'DIRECT' &&
+  member.ref.name !== 'REJECT' &&
+  member.ref.name !== 'REJECT-DROP'
+
+function useGroupDelayTest(
+  view: ProxyViewV1 | null | undefined,
+  latencyTimeout: number | null | undefined,
+  refreshProxy: () => Promise<unknown>,
+) {
+  const inFlightGroupsRef = useRef(new Set<string>())
+
+  return useCallback(
+    async (group: ChainLevel['group'] | undefined) => {
+      if (!view || !group || inFlightGroupsRef.current.has(group.name)) return
+
+      const members = group.members
+        .map((ref) => resolveMember(view, ref))
+        .filter(isDelayTestMember)
+      if (!members.length) return
+
+      const timeout = latencyTimeout || DEFAULT_DELAY_TIMEOUT
+      inFlightGroupsRef.current.add(group.name)
+      try {
+        await delayManager.checkListDelay(members, group.name, timeout)
+      } catch (error) {
+        console.error(
+          `[CurrentProxyCard] Delay test failed: ${group.name}`,
+          error,
+        )
+      } finally {
+        inFlightGroupsRef.current.delete(group.name)
+        void refreshProxy().catch(console.error)
+      }
+    },
+    [latencyTimeout, refreshProxy, view],
+  )
+}
 
 const resolveChain = (view: ProxyViewV1, entry: ProxyGroupView) => {
   const levels: ChainLevel[] = []
@@ -945,36 +989,15 @@ export const CurrentProxyCard = () => {
     levels.find(({ group }) => openSelect === levelSelect(group.name)) ??
     leafLevel
 
-  const handleCheckDelay = useLockFn(async () => {
-    if (!proxyView || !delayLevel || isDirectMode) return
-    const groupName = delayLevel.group.name
+  const checkGroupDelay = useGroupDelayTest(
+    proxyView,
+    defaultLatencyTimeout,
+    refreshProxy,
+  )
 
-    debugLog(`[CurrentProxyCard] 开始测试所有延迟，组: ${groupName}`)
-
-    const timeout = verge?.default_latency_timeout || 10000
-
-    const interactable = delayLevel.group.members
-      .map((member) => resolveMember(proxyView, member))
-      .filter(isInteractableMember)
-      .filter(({ ref }) => ref.name !== 'DIRECT' && ref.name !== 'REJECT')
-
-    if (interactable.length > 0) {
-      const url = delayManager.getUrl(groupName)
-      debugLog(`[CurrentProxyCard] 测试URL: ${url}, 超时: ${timeout}ms`)
-
-      try {
-        await delayManager.checkListDelay(interactable, groupName, timeout)
-        debugLog(`[CurrentProxyCard] 延迟测试完成，组: ${groupName}`)
-      } catch (error) {
-        console.error(
-          `[CurrentProxyCard] 延迟测试出错，组: ${groupName}`,
-          error,
-        )
-      }
-    }
-
-    refreshProxy().catch(console.error)
-  })
+  const handleCheckDelay = () => {
+    if (!isDirectMode) void checkGroupDelay(delayLevel?.group)
+  }
 
   const entrySummary = ({ ruleCount, isDefault }: RuleEntry) => {
     const count = t('home.components.currentProxy.labels.ruleCount', {
@@ -1237,11 +1260,14 @@ export const CurrentProxyCard = () => {
                       open={openSelect === levelSelect(level.group.name)}
                       disabled={isDirectMode}
                       keepOpenRef={delayButtonRef}
-                      onOpenChange={(open) =>
+                      onOpenChange={(open) => {
                         setOpenSelect(
                           open ? levelSelect(level.group.name) : null,
                         )
-                      }
+                        if (open && !isDirectMode) {
+                          void checkGroupDelay(level.group)
+                        }
+                      }}
                       onChange={select}
                     />
                   </Box>
@@ -1275,6 +1301,7 @@ export function QuickNode() {
   } = useProxiesData()
   const { clashConfig } = useClashConfigData()
   const { refreshProxy } = useAppRefreshers()
+  const { verge } = useVerge()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const { select } = useProxySelection({
     onError: (error) => {
@@ -1295,6 +1322,16 @@ export function QuickNode() {
       : undefined
   const group = leaf?.group
   const current = leaf?.current?.member.ref.name
+  const delaySnapshot = useGroupDelays(
+    group?.name ?? null,
+    leaf?.current?.member,
+    !!anchor,
+  )
+  const checkGroupDelay = useGroupDelayTest(
+    view,
+    verge?.default_latency_timeout,
+    refreshProxy,
+  )
   const label = t('home.components.currentProxy.labels.proxy')
   const title = isProxyViewError
     ? t('shared.feedback.errors.unexpected')
@@ -1316,9 +1353,14 @@ export function QuickNode() {
         aria-label={label + ' ' + title}
         aria-haspopup="menu"
         aria-expanded={!!anchor}
-        onClick={(event) =>
-          group?.members.length ? setAnchor(event.currentTarget) : more()
-        }
+        onClick={(event) => {
+          if (!group?.members.length) {
+            more()
+            return
+          }
+          setAnchor(event.currentTarget)
+          void checkGroupDelay(group)
+        }}
       >
         <SignalGood fontSize="small" />
         <span>{title}</span>
@@ -1346,6 +1388,10 @@ export function QuickNode() {
           view &&
           group?.members.map((ref, i) => {
             const member = resolveMember(view, ref)
+            const delay =
+              typeof delaySnapshot === 'number'
+                ? -1
+                : delaySnapshot.of(member)
             return (
               <MenuItem
                 key={optionValue(i, member)}
@@ -1356,7 +1402,17 @@ export function QuickNode() {
                   select(group.name, ref.name, group.fixed)
                 }}
               >
-                {ref.name}
+                <Typography noWrap sx={{ flex: 1, mr: 1 }}>
+                  {ref.name}
+                </Typography>
+                {isDelayTestMember(member) && (
+                  <Chip
+                    size="small"
+                    label={delayManager.formatDelay(delay)}
+                    color={convertDelayColor(delay)}
+                    sx={{ minWidth: 60, height: 22, flexShrink: 0 }}
+                  />
+                )}
               </MenuItem>
             )
           })}

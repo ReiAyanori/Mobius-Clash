@@ -1,11 +1,4 @@
-import {
-  check,
-  type CheckOptions,
-  type Update,
-} from '@tauri-apps/plugin-updater'
+import type { CheckOptions, Update } from '@tauri-apps/plugin-updater'
 
-export const checkForUpdate = async (
-  options?: CheckOptions,
-): Promise<Update | null> => {
-  return check(options ?? {})
-}
+// Legacy entry point; application updates are disabled. Mihomo uses its own commands.
+export const checkForUpdate = async (_options?: CheckOptions): Promise<Update | null> => null

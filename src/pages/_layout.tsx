@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router'
 
 import { BaseErrorBoundary } from '@/components/base'
+import brandIcon from '@/assets/image/icon_light.svg'
 import { NoticeManager } from '@/components/layout/notice-manager'
 import { ServiceMigrationDialog } from '@/components/layout/service-migration-dialog'
 import { SysproxyPrivilegeDialog } from '@/components/layout/sysproxy-privilege-dialog'
@@ -90,7 +91,10 @@ const Layout = () => {
           <div
             className="the_titlebar-drag-region"
             data-tauri-drag-region="true"
-          />
+          >
+            <img src={brandIcon} alt="" draggable={false} />
+            <span>Möbius Clash</span>
+          </div>
           <WindowControls />
         </div>
       ) : null,

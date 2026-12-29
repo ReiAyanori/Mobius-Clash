@@ -5,6 +5,7 @@ import LockOpenOutlinedIcon from '@mui/icons-material/LockOpenOutlined'
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined'
 import SubjectOutlinedIcon from '@mui/icons-material/SubjectOutlined'
 import TuneIcon from '@mui/icons-material/Tune'
+import QueryStatsOutlinedIcon from '@mui/icons-material/QueryStatsOutlined'
 import WifiOutlinedIcon from '@mui/icons-material/WifiOutlined'
 import { type ComponentType, type ReactNode } from 'react'
 
@@ -18,7 +19,7 @@ import UnlockSvg from '@/assets/image/itemicon/unlock.svg?react'
 
 import { navigationItems } from './_navigation-meta'
 import ConnectionsPage from './connections'
-import NetworkTools from './home'
+import TrafficPage from './traffic'
 import LogsPage from './logs'
 import ProfilePage from './profiles'
 import ProxyPage from './proxies'
@@ -33,11 +34,11 @@ type NavigationItem = {
   Component: ComponentType
 }
 
-export const navItems: NavigationItem[] = [
+export const routeItems: NavigationItem[] = [
   {
-    ...navigationItems.tools,
-    icon: [<TuneIcon key="mui" />, <TuneIcon key="svg" />],
-    Component: NetworkTools,
+    ...navigationItems.traffic,
+    icon: [<QueryStatsOutlinedIcon key="mui" />, <QueryStatsOutlinedIcon key="svg" />],
+    Component: TrafficPage,
   },
   {
     ...navigationItems.proxies,
@@ -53,6 +54,11 @@ export const navItems: NavigationItem[] = [
     ...navigationItems.connections,
     icon: [<LanguageOutlinedIcon key="mui" />, <ConnectionsSvg key="svg" />],
     Component: ConnectionsPage,
+  },
+  {
+    ...navigationItems.tools,
+    icon: [<TuneIcon key="mui" />, <TuneIcon key="svg" />],
+    Component: SettingPage,
   },
   {
     ...navigationItems.rules,
@@ -75,3 +81,5 @@ export const navItems: NavigationItem[] = [
     Component: SettingPage,
   },
 ]
+
+export const navItems = routeItems.filter(({ path }) => ['/traffic', '/proxies', '/profile', '/connections', '/tools'].includes(path))

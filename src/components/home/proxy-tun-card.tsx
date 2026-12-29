@@ -165,7 +165,7 @@ export const ProxyTunCard = ({
         flowing={actualMode !== null || switchingFrom !== null}
         pending={pending}
         dark={theme.palette.mode === 'dark'}
-        onReverse={() => void selectMode(mode === 'tun' ? 'system' : 'tun')}
+        onSelectMode={(target) => void selectMode(target)}
         onToggle={() => void togglePower()}
       />
 

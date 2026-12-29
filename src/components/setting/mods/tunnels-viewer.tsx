@@ -1,3 +1,4 @@
+import { SettingsDialog } from './settings-dialog'
 import { Delete, ExpandLess, ExpandMore } from '@mui/icons-material'
 import {
   Button,
@@ -14,7 +15,6 @@ import {
 import { forwardRef, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { BaseDialog } from '@/components/base'
 import { useClash } from '@/hooks/use-clash'
 import { useProxiesData } from '@/providers/app-data-context'
 import { probeListener, type ListenerTransport } from '@/services/cmds'
@@ -282,7 +282,7 @@ export const TunnelsViewer = forwardRef<TunnelsViewerRef>((_, ref) => {
   }
 
   return (
-    <BaseDialog
+    <SettingsDialog
       open={open}
       title={t('settings.sections.clash.form.fields.tunnels.forwarding')}
       contentSx={{ width: 450 }}
@@ -612,6 +612,6 @@ export const TunnelsViewer = forwardRef<TunnelsViewerRef>((_, ref) => {
           </ListItem>
         )}
       </List>
-    </BaseDialog>
+    </SettingsDialog>
   )
 })

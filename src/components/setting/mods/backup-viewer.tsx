@@ -1,3 +1,4 @@
+import { SettingsDialog } from './settings-dialog'
 import {
   Button,
   List,
@@ -12,7 +13,7 @@ import type { ReactNode, Ref } from 'react'
 import { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { BaseDialog, DialogRef } from '@/components/base'
+import { DialogRef } from '@/components/base'
 import { useVerge } from '@/hooks/use-verge'
 import {
   createLocalBackup,
@@ -148,7 +149,7 @@ export function BackupViewer({ ref }: { ref?: Ref<DialogRef> }) {
   const isLocalBusy = busyAction === 'local' || localImporting
 
   return (
-    <BaseDialog
+    <SettingsDialog
       open={open}
       title={t('settings.modals.backup.title')}
       contentSx={{ width: { xs: 360, sm: 520 } }}
@@ -303,6 +304,6 @@ export function BackupViewer({ ref }: { ref?: Ref<DialogRef> }) {
         onBackupSuccess={() => openHistory('webdav')}
         setBusy={setWebdavBusy}
       />
-    </BaseDialog>
+    </SettingsDialog>
   )
 }

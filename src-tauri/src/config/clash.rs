@@ -100,9 +100,6 @@ impl IClashTemp {
                 "http://tauri.localhost",
                 #[cfg(debug_assertions)]
                 "http://localhost:3000",
-                "https://yacd.metacubex.one",
-                "https://metacubex.github.io",
-                "https://board.zash.run.place",
             ]
             .into(),
         );

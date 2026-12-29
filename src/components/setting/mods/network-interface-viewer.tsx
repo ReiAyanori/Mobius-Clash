@@ -1,3 +1,4 @@
+import { SettingsDialog } from './settings-dialog'
 import { ContentCopyRounded } from '@mui/icons-material'
 import { alpha, Box, Button, CircularProgress, IconButton } from '@mui/material'
 import { writeText } from '@tauri-apps/plugin-clipboard-manager'
@@ -5,7 +6,7 @@ import type { Ref } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { BaseDialog, BaseEmpty, DialogRef } from '@/components/base'
+import { BaseEmpty, DialogRef } from '@/components/base'
 import { useNetworkInterfaces } from '@/hooks/use-network'
 import { showNotice } from '@/services/notice-service'
 
@@ -29,7 +30,7 @@ export function NetworkInterfaceViewer({ ref }: { ref?: Ref<DialogRef> }) {
     isV4 ? address.V4?.ip : address.V6?.ip
 
   return (
-    <BaseDialog
+    <SettingsDialog
       open={open}
       title={
         <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -96,7 +97,7 @@ export function NetworkInterfaceViewer({ ref }: { ref?: Ref<DialogRef> }) {
           ))
         )}
       </div>
-    </BaseDialog>
+    </SettingsDialog>
   )
 }
 

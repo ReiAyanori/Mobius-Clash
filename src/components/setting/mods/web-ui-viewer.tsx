@@ -1,10 +1,11 @@
+import { SettingsDialog } from './settings-dialog'
 import { Box, Button, Typography } from '@mui/material'
 import { useLockFn } from 'ahooks'
 import type { Ref } from 'react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { BaseDialog, BaseEmpty, DialogRef } from '@/components/base'
+import { BaseEmpty, DialogRef } from '@/components/base'
 import { useClashInfo } from '@/hooks/use-clash'
 import { useVerge } from '@/hooks/use-verge'
 import { showNotice } from '@/services/notice-service'
@@ -14,11 +15,7 @@ import { useSettingDialog } from '../settings-search-context'
 
 import { WebUIItem } from './web-ui-item'
 
-const DEFAULT_WEB_UI_LIST = [
-  'https://metacubex.github.io/metacubexd/#/setup?http=true&hostname=%host&port=%port&secret=%secret',
-  'https://yacd.metacubex.one/?hostname=%host&port=%port&secret=%secret',
-  'https://board.zash.run.place/#/setup?http=true&hostname=%host&port=%port&secret=%secret',
-]
+const DEFAULT_WEB_UI_LIST: string[] = []
 
 export function WebUIViewer({ ref }: { ref?: Ref<DialogRef> }) {
   const { t } = useTranslation()
@@ -107,7 +104,7 @@ export function WebUIViewer({ ref }: { ref?: Ref<DialogRef> }) {
   })
 
   return (
-    <BaseDialog
+    <SettingsDialog
       open={open}
       title={
         <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -171,6 +168,6 @@ export function WebUIViewer({ ref }: { ref?: Ref<DialogRef> }) {
           />
         )}
       </div>
-    </BaseDialog>
+    </SettingsDialog>
   )
 }

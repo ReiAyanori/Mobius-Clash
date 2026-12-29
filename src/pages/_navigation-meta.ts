@@ -1,5 +1,6 @@
 export const navigationItems = {
-  tools: { label: 'home.page.cards.networkSettings', path: '/tools' },
+  traffic: { label: 'layout.components.navigation.tabs.traffic', path: '/traffic' },
+  tools: { label: 'layout.components.navigation.tabs.tools', path: '/tools' },
   proxies: {
     label: 'layout.components.navigation.tabs.proxies',
     path: '/proxies',
@@ -9,7 +10,7 @@ export const navigationItems = {
     path: '/profile',
   },
   connections: {
-    label: 'layout.components.navigation.tabs.connections',
+    label: 'layout.components.navigation.tabs.requests',
     path: '/connections',
   },
   rules: { label: 'layout.components.navigation.tabs.rules', path: '/rules' },

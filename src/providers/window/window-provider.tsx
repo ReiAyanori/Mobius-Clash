@@ -2,6 +2,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 
 import debounce from '@/utils/debounce'
+import getSystem from '@/utils/get-system'
 
 import { WindowContext } from './window-context'
 
@@ -9,7 +10,7 @@ export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const currentWindow = useMemo(() => getCurrentWindow(), [])
-  const [decorated, setDecorated] = useState<boolean | null>(null)
+  const [decorated, setDecorated] = useState<boolean | null>(getSystem() === 'windows' ? false : null)
   const [maximized, setMaximized] = useState<boolean | null>(null)
 
   const close = useCallback(async () => {
@@ -61,12 +62,20 @@ export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [currentWindow])
 
   const refreshDecorated = useCallback(async () => {
+    if (getSystem() === 'windows') {
+      if (await currentWindow.isDecorated()) {
+        await currentWindow.setDecorations(false)
+      }
+      setDecorated(false)
+      return false
+    }
     const val = await currentWindow.isDecorated()
     setDecorated(val)
     return val
   }, [currentWindow])
 
   const toggleDecorations = useCallback(async () => {
+    if (getSystem() === 'windows') return
     const currentVal = await currentWindow.isDecorated()
     await currentWindow.setDecorations(!currentVal)
     setDecorated(!currentVal)
@@ -74,6 +83,7 @@ export const WindowProvider: React.FC<{ children: React.ReactNode }> = ({
 
   useEffect(() => {
     refreshDecorated().catch(console.warn)
+    currentWindow.isMaximized().then(setMaximized).catch(console.warn)
     currentWindow.setMinimizable?.(true).catch(console.warn)
   }, [currentWindow, refreshDecorated])
 

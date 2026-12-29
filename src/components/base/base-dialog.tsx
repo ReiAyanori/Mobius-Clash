@@ -7,10 +7,13 @@ import {
   type SxProps,
   type Theme,
 } from '@mui/material'
-import { ReactNode } from 'react'
+import { type CSSProperties, ReactNode } from 'react'
 
 interface Props {
   title: ReactNode
+  className?: string
+  style?: CSSProperties
+  transitionDuration?: number | { enter?: number; exit?: number }
   open: boolean
   okBtn?: ReactNode
   cancelBtn?: ReactNode
@@ -34,6 +37,9 @@ export interface DialogRef {
 export const BaseDialog: React.FC<Props> = ({
   open,
   title,
+  className,
+  style,
+  transitionDuration,
   children,
   okBtn,
   cancelBtn,
@@ -50,6 +56,9 @@ export const BaseDialog: React.FC<Props> = ({
   return (
     <Dialog
       open={open}
+      className={className}
+      style={style}
+      transitionDuration={transitionDuration}
       onClose={onClose}
       disableEnforceFocus={disableEnforceFocus}
     >

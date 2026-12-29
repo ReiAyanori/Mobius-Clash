@@ -1,3 +1,4 @@
+import { SettingsDialog } from './settings-dialog'
 import { RestartAltRounded } from '@mui/icons-material'
 import {
   Alert,
@@ -20,12 +21,7 @@ import type { Ref } from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import {
-  BaseDialog,
-  type DialogRef,
-  MonacoEditor,
-  Switch,
-} from '@/components/base'
+import { type DialogRef, MonacoEditor, Switch } from '@/components/base'
 import { useClash } from '@/hooks/use-clash'
 import { useProfiles } from '@/hooks/use-profiles'
 import { useVerge } from '@/hooks/use-verge'
@@ -593,7 +589,7 @@ export function DnsViewer({ ref }: { ref?: Ref<DialogRef> }) {
   }
 
   return (
-    <BaseDialog
+    <SettingsDialog
       open={open}
       loading={initializing}
       disableEnforceFocus={!visualization}
@@ -1116,6 +1112,6 @@ export function DnsViewer({ ref }: { ref?: Ref<DialogRef> }) {
           onChange={handleYamlChange}
         />
       )}
-    </BaseDialog>
+    </SettingsDialog>
   )
 }

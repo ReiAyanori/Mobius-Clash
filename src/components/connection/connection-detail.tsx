@@ -266,3 +266,12 @@ const InnerConnectionDetail = ({
     </Box>
   )
 }
+
+// Reuse existing rule and close operations in the inline request pane.
+export function ConnectionDetailsPane({ data, closed, onClose }: { data: IConnectionsItem; closed: boolean; onClose: () => void }) {
+  const [ruleTarget, setRuleTarget] = useState<ConnectionRuleTarget | null>(null)
+  return <>
+    <InnerConnectionDetail data={data} closed={closed} preferredKind="domain" onClose={onClose} onAddRule={setRuleTarget} />
+    {ruleTarget && <ConnectionRuleDialog target={ruleTarget} onClose={() => setRuleTarget(null)} />}
+  </>
+}

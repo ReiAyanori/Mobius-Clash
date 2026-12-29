@@ -1,3 +1,4 @@
+import { SettingsDialog } from './settings-dialog'
 import {
   Alert,
   Box,
@@ -14,7 +15,7 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import isIP from 'validator/es/lib/isIP'
 
-import { BaseDialog, Switch } from '@/components/base'
+import { Switch } from '@/components/base'
 import { useClashMode, useRuntimeConfig } from '@/hooks/use-clash'
 import { useVerge } from '@/hooks/use-verge'
 import type { TailscaleSettings_Deserialize } from '@/services/bindings'
@@ -163,7 +164,7 @@ export function TailscaleViewer({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <BaseDialog
+    <SettingsDialog
       open
       title={
         <Stack
@@ -431,6 +432,6 @@ export function TailscaleViewer({ onClose }: { onClose: () => void }) {
           </Alert>
         )}
       </Stack>
-    </BaseDialog>
+    </SettingsDialog>
   )
 }

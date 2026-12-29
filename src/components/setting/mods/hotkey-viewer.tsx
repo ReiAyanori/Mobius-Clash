@@ -1,9 +1,10 @@
+import { SettingsDialog } from './settings-dialog'
 import { styled, Typography } from '@mui/material'
 import { useLockFn } from 'ahooks'
 import { forwardRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { BaseDialog, DialogRef, Switch } from '@/components/base'
+import { DialogRef, Switch } from '@/components/base'
 import { useVerge } from '@/hooks/use-verge'
 import { showNotice } from '@/services/notice-service'
 
@@ -104,7 +105,7 @@ export const HotkeyViewer = forwardRef<DialogRef>((props, ref) => {
   })
 
   return (
-    <BaseDialog
+    <SettingsDialog
       open={open}
       title={t('settings.modals.hotkey.title')}
       contentSx={{ width: 450, maxHeight: 380 }}
@@ -138,6 +139,6 @@ export const HotkeyViewer = forwardRef<DialogRef>((props, ref) => {
           />
         </ItemWrapper>
       ))}
-    </BaseDialog>
+    </SettingsDialog>
   )
 })

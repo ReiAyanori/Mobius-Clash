@@ -3,9 +3,10 @@ import { useEffect, useRef } from 'react'
 import { useVisibility } from '@/hooks/use-visibility'
 
 import { startMobius, type MobiusState } from './mobius-engine'
+import type { ProxyMode } from './mobius-motion'
 
 interface MobiusProps extends MobiusState {
-  onReverse: () => void
+  onSelectMode: (mode: ProxyMode) => void
   onToggle: () => void
 }
 
@@ -15,7 +16,7 @@ export function Mobius({
   paused,
   pending,
   dark,
-  onReverse,
+  onSelectMode,
   onToggle,
 }: MobiusProps) {
   const visible = useVisibility()
@@ -29,7 +30,7 @@ export function Mobius({
     paused: suspended,
     pending,
     dark,
-    onReverse,
+    onSelectMode,
     onToggle,
   })
 
@@ -40,7 +41,7 @@ export function Mobius({
       paused: suspended,
       pending,
       dark,
-      onReverse,
+      onSelectMode,
       onToggle,
     }
     engineRef.current?.update({
@@ -50,7 +51,7 @@ export function Mobius({
       pending,
       dark,
     })
-  }, [mode, flowing, suspended, pending, dark, onReverse, onToggle])
+  }, [mode, flowing, suspended, pending, dark, onSelectMode, onToggle])
 
   useEffect(() => {
     const canvas = primaryRef.current
@@ -69,8 +70,8 @@ export function Mobius({
         pending: latestRef.current.pending,
         dark: latestRef.current.dark,
       },
-      () => {
-        latestRef.current.onReverse()
+      (target) => {
+        latestRef.current.onSelectMode(target)
       },
       () => {
         latestRef.current.onToggle()

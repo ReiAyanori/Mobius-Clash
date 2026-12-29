@@ -1,3 +1,4 @@
+import { SettingsDialog } from './mods/settings-dialog'
 import { LanRounded, SettingsRounded } from '@mui/icons-material'
 import { List, MenuItem, Select, TextField, Typography } from '@mui/material'
 import { useLockFn } from 'ahooks'
@@ -6,7 +7,6 @@ import { useTranslation } from 'react-i18next'
 import { updateGeo, type LogLevel } from 'tauri-plugin-mihomo-api'
 
 import {
-  BaseDialog,
   DialogRef,
   Switch,
   TooltipIcon,
@@ -150,7 +150,7 @@ const SettingClash = ({ onError }: Props) => {
       <ClashCoreViewer ref={coreRef} />
       <NetworkInterfaceViewer ref={networkRef} />
       <DnsViewer ref={dnsRef} />
-      <BaseDialog
+      <SettingsDialog
         open={dnsConfirmation !== null}
         title={t('settings.modals.dns.protection.title')}
         okBtn={t('settings.modals.dns.protection.enableAnyway')}
@@ -172,9 +172,9 @@ const SettingClash = ({ onError }: Props) => {
         <Typography variant="body2">
           {t('settings.modals.dns.protection.message')}
         </Typography>
-      </BaseDialog>
+      </SettingsDialog>
       <HeaderConfiguration ref={corsRef} />
-      <BaseDialog
+      <SettingsDialog
         open={tunnelPanel === 'menu'}
         title={t('settings.sections.clash.form.fields.tunnels.title')}
         contentSx={{ width: 420, maxWidth: '100%', boxSizing: 'border-box' }}
@@ -183,7 +183,7 @@ const SettingClash = ({ onError }: Props) => {
         onClose={closeTunnelPanel}
         onOk={closeTunnelPanel}
       >
-        <List disablePadding>
+        <List component="div" disablePadding>
           <SettingItem
             label={t('settings.sections.clash.form.fields.tunnels.forwarding')}
             secondary={t(
@@ -211,7 +211,7 @@ const SettingClash = ({ onError }: Props) => {
             onClick={() => setTunnelPanel('tailscale')}
           />
         </List>
-      </BaseDialog>
+      </SettingsDialog>
       <TunnelsViewer ref={tunnelRef} />
       {tunnelPanel === 'tailscale' && (
         <TailscaleViewer onClose={closeTunnelPanel} />

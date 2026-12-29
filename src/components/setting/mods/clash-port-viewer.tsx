@@ -1,3 +1,4 @@
+import { SettingsDialog } from './settings-dialog'
 import { Shuffle } from '@mui/icons-material'
 import {
   CircularProgress,
@@ -12,7 +13,7 @@ import { useLockFn, useRequest } from 'ahooks'
 import { forwardRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { BaseDialog, Switch } from '@/components/base'
+import { Switch } from '@/components/base'
 import { useClashInfo } from '@/hooks/use-clash'
 import { useDisplayedMixedPort } from '@/hooks/use-displayed-mixed-port'
 import { useVerge } from '@/hooks/use-verge'
@@ -230,7 +231,7 @@ export const ClashPortViewer = forwardRef<ClashPortViewerRef>((_, ref) => {
   })
 
   return (
-    <BaseDialog
+    <SettingsDialog
       open={open}
       title={t('settings.modals.clashPort.title')}
       contentSx={{
@@ -281,6 +282,6 @@ export const ClashPortViewer = forwardRef<ClashPortViewerRef>((_, ref) => {
           />
         ))}
       </List>
-    </BaseDialog>
+    </SettingsDialog>
   )
 })

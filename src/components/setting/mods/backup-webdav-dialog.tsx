@@ -1,8 +1,9 @@
+import { SettingsDialog } from './settings-dialog'
 import { Box } from '@mui/material'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { BaseDialog, BaseLoadingOverlay } from '@/components/base'
+import { BaseLoadingOverlay } from '@/components/base'
 import { useVerge } from '@/hooks/use-verge'
 import { listWebDavBackup } from '@/services/cmds'
 import { errorDetail, showNotice } from '@/services/notice-service'
@@ -67,7 +68,7 @@ export const BackupWebdavDialog = ({
   )
 
   return (
-    <BaseDialog
+    <SettingsDialog
       open={open}
       title={t('settings.modals.backup.webdav.title')}
       contentSx={{ width: { xs: 360, sm: 520 } }}
@@ -92,6 +93,6 @@ export const BackupWebdavDialog = ({
           onInit={refreshSilently}
         />
       </Box>
-    </BaseDialog>
+    </SettingsDialog>
   )
 }

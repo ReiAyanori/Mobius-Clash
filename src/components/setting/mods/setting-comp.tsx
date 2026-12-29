@@ -5,10 +5,9 @@ import {
   ListItem,
   ListItemButton,
   ListItemText,
-  ListSubheader,
 } from '@mui/material'
 import CircularProgress from '@mui/material/CircularProgress'
-import React, { ReactNode, useState } from 'react'
+import React, { ReactNode, useId, useState } from 'react'
 
 import { showNotice } from '@/services/notice-service'
 import isAsyncFunction from '@/utils/is-async-function'
@@ -31,11 +30,11 @@ export const SettingItem: React.FC<ItemProps> = ({
   onClick,
 }) => {
   const clickable = !!onClick
-
+  const labelId = useId()
   const primary = (
-    <Box sx={{ display: 'flex', alignItems: 'center', fontSize: '14px' }}>
-      <span>{label}</span>
-      {extra ? extra : null}
+    <Box className="settings-row__label">
+      <span id={labelId}>{label}</span>
+      {!clickable && extra ? extra : null}
     </Box>
   )
 
@@ -54,27 +53,38 @@ export const SettingItem: React.FC<ItemProps> = ({
   }
 
   return clickable ? (
-    <ListItem data-setting-target={searchTarget} disablePadding>
-      <ListItemButton onClick={handleClick} disabled={isLoading}>
+    <ListItem
+      component="div"
+      className="settings-row settings-row--action"
+      data-setting-target={searchTarget}
+      disablePadding
+    >
+      <ListItemButton
+        className="settings-row__action"
+        onClick={handleClick}
+        disabled={isLoading}
+        aria-labelledby={labelId}
+        aria-busy={isLoading}
+      >
         <ListItemText primary={primary} secondary={secondary} />
         {isLoading ? (
-          <CircularProgress color="inherit" size={20} />
+          <CircularProgress color="inherit" size={18} />
         ) : (
-          <ChevronRightRounded />
+          <ChevronRightRounded className="settings-row__chevron" />
         )}
       </ListItemButton>
+      {extra && <Box className="settings-row__extra">{extra}</Box>}
     </ListItem>
   ) : (
     <ListItem
+      component="div"
+      className="settings-row"
       data-setting-target={searchTarget}
-      sx={{
-        pt: '5px',
-        pb: '5px',
-        '&:hover': { bgcolor: 'action.hover' },
-      }}
+      role="group"
+      aria-labelledby={labelId}
     >
       <ListItemText primary={primary} secondary={secondary} />
-      {children}
+      {children && <Box className="settings-row__controls">{children}</Box>}
     </ListItem>
   )
 }
@@ -82,22 +92,16 @@ export const SettingItem: React.FC<ItemProps> = ({
 export const SettingList: React.FC<{
   title: string
   children: ReactNode
-}> = ({ title, children }) => (
-  <List>
-    <ListSubheader
-      sx={[
-        { background: 'transparent', fontSize: '16px', fontWeight: '700' },
-        ({ palette }) => {
-          return {
-            color: palette.text.primary,
-          }
-        },
-      ]}
-      disableSticky
-    >
-      {title}
-    </ListSubheader>
-
-    {children}
-  </List>
-)
+}> = ({ title, children }) => {
+  const id = useId()
+  return (
+    <section className="settings-section" aria-labelledby={id}>
+      <header className="settings-section__heading">
+        <h2 id={id}>{title}</h2>
+      </header>
+      <List component="div" className="settings-section__rows" disablePadding>
+        {children}
+      </List>
+    </section>
+  )
+}

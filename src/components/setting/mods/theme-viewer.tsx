@@ -1,8 +1,8 @@
+import { SettingsContextDialog } from './settings-dialog'
 import { CheckRounded, EditRounded } from '@mui/icons-material'
 import {
   Box,
   Button,
-  Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
@@ -143,7 +143,7 @@ export function ThemeViewer({ ref }: { ref?: React.Ref<DialogRef> }) {
   }
 
   return (
-    <Dialog
+    <SettingsContextDialog
       open={open}
       onClose={saving ? undefined : close}
       fullWidth
@@ -353,6 +353,6 @@ export function ThemeViewer({ ref }: { ref?: React.Ref<DialogRef> }) {
           onClose={() => setCssDraft(null)}
         />
       )}
-    </Dialog>
+    </SettingsContextDialog>
   )
 }

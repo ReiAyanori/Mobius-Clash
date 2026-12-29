@@ -1,5 +1,4 @@
 import {
-  HelpOutlineRounded,
   HistoryEduOutlined,
   RouterOutlined,
   SettingsOutlined,
@@ -18,7 +17,6 @@ import {
   Grid,
   Skeleton,
 } from '@mui/material'
-import { useLockFn } from 'ahooks'
 import { Suspense, lazy, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useOutletContext } from 'react-router'
@@ -33,7 +31,6 @@ import { useVerge } from '@/hooks/use-verge'
 import { entry_lightweight_mode } from '@/services/cmds'
 import { mutate } from '@/services/mutate'
 import { showNotice } from '@/services/notice-service'
-import { openExternalUrl } from '@/utils/open-external-url'
 
 const preloadTestCard = () =>
   import('@/components/home/test-card').then((module) => ({
@@ -235,12 +232,6 @@ const NetworkTools = () => {
   const homeCards =
     (verge?.home_cards as HomeCardsSettings | undefined) ?? DEFAULT_HOME_CARDS
 
-  const toGithubDoc = useLockFn(() =>
-    openExternalUrl('https://clash-verge-rev.github.io/index.html').catch(
-      showNotice.error,
-    ),
-  )
-
   const openSettings = useCallback(() => {
     setSettingsOpen(true)
   }, [])
@@ -313,9 +304,6 @@ const NetworkTools = () => {
           }
         >
           {t('home.page.tooltips.lightweightMode')}
-        </Button>
-        <Button startIcon={<HelpOutlineRounded />} onClick={toGithubDoc}>
-          {t('home.page.tooltips.manual')}
         </Button>
       </Box>
 

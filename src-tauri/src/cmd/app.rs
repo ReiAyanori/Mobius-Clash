@@ -2,7 +2,6 @@ use super::CmdResult;
 use crate::{
     cmd::StringifyErr as _,
     core::{
-        SilentUpdater,
         updater::{DownloadEvent, InstallUpdateOutcome},
     },
     feat,
@@ -67,18 +66,14 @@ pub async fn install_update(
     version: std::string::String,
     on_event: Channel<DownloadEvent>,
 ) -> CmdResult<InstallUpdateOutcome> {
-    SilentUpdater::global()
-        .install_update(&app_handle, &version, |event| {
-            let _ = on_event.send(event);
-        })
-        .await
-        .stringify_err()
+    let _ = (app_handle, version, on_event);
+    Err("Application updates are disabled".into())
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn cancel_update_download() {
-    SilentUpdater::global().cancel_download();
+    // Application update downloads are disabled.
 }
 
 #[tauri::command]

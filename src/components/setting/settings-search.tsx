@@ -1,9 +1,9 @@
-import { CloseRounded } from '@mui/icons-material'
+import { CloseRounded, SearchRounded } from '@mui/icons-material'
 import {
-  GlobalStyles,
   Box,
   Button,
   IconButton,
+  InputAdornment,
   List,
   ListItemButton,
   ListItemText,
@@ -25,7 +25,9 @@ const OS = getSystem()
 
 export function SettingsSearch({
   children,
+  onLocateSection,
 }: {
+  onLocateSection?: (section: SettingEntry['section']) => void
   children: (
     header: ReactNode,
     results: ReactNode,
@@ -54,7 +56,7 @@ export function SettingsSearch({
   )
   const searching = !!query.trim()
   const scroller = () =>
-    rootRef.current?.querySelector('.base-container > section')
+    rootRef.current?.querySelector('[data-settings-scroll]')
   const restoreResults = () => {
     cancelLocateRef.current()
     setShowPage(false)
@@ -80,6 +82,7 @@ export function SettingsSearch({
   const locate = (entry: SettingEntry) => {
     cancelLocateRef.current()
     if (!showPage) resultScrollRef.current = scroller()?.scrollTop ?? 0
+    onLocateSection?.(entry.section)
     if (entry.dialog) {
       const handles = [...registry].filter(
         (handle) => handle.id === entry.dialog,
@@ -206,13 +209,22 @@ export function SettingsSearch({
     target?.scrollIntoView({ block: 'nearest' })
   }
   const header = (
-    <Box
-      sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}
-    >
+    <Box className="settings-search-field">
       <TextField
         inputRef={inputRef}
         size="small"
-        label={t('settings.search.placeholder')}
+        placeholder={t('settings.search.placeholder')}
+        fullWidth
+        slotProps={{
+          htmlInput: { 'aria-label': t('settings.search.placeholder') },
+          input: {
+            startAdornment: (
+              <InputAdornment position="start">
+                <SearchRounded fontSize="small" />
+              </InputAdornment>
+            ),
+          },
+        }}
         value={query}
         onChange={(e) => changeQuery(e.target.value)}
         onKeyDown={(e) => {
@@ -249,12 +261,16 @@ export function SettingsSearch({
   )
   const resultView =
     searching && !showPage ? (
-      <List aria-label={t('settings.search.results')}>
+      <List
+        className="settings-search-results"
+        aria-label={t('settings.search.results')}
+      >
         {results.length ? (
           results.map((entry, index) => (
             <ListItemButton
               key={entry.id}
               data-search-result={index}
+              data-search-entry={entry.id}
               selected={selected === index}
               onFocus={() => setSelected(index)}
               onClick={() => {
@@ -285,14 +301,6 @@ export function SettingsSearch({
     ) : null
   return (
     <SettingsSearchContext value={registry}>
-      <GlobalStyles
-        styles={{
-          '[data-search-highlight]': {
-            outline: '2px solid #6b70e8',
-            outlineOffset: -2,
-          },
-        }}
-      />
       <Box
         ref={rootRef}
         onKeyDown={(e) => {
@@ -305,16 +313,7 @@ export function SettingsSearch({
             restoreResults()
           }
         }}
-        sx={{
-          height: '100%',
-          '& .base-page > header': {
-            flex: '0 0 auto',
-            minHeight: 58,
-            flexWrap: 'wrap',
-            gap: 1,
-            py: 1,
-          },
-        }}
+        className="settings-search-root"
       >
         {children(header, resultView, searching && !showPage)}
       </Box>

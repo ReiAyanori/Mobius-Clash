@@ -6,7 +6,7 @@ import {
   ListItemText,
 } from '@mui/material'
 import type { ReactNode } from 'react'
-import { useMatch, useNavigate, useResolvedPath } from 'react-router'
+import { useLocation, useMatch, useNavigate, useResolvedPath } from 'react-router'
 
 import type { SortableItemRenderProps } from '@/components/base/sortable-item'
 import { useVerge } from '@/hooks/use-verge'
@@ -26,6 +26,8 @@ export const LayoutItem = (props: Props) => {
   const resolved = useResolvedPath(to)
   const match = useMatch({ path: resolved.pathname, end: true })
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const isToolChild = to === '/tools' && ['/rules', '/logs', '/unlock', '/settings'].includes(pathname)
 
   const effectiveMenuIcon =
     navCollapsed && menu_icon === 'disable' ? 'monochrome' : menu_icon
@@ -39,7 +41,7 @@ export const LayoutItem = (props: Props) => {
     >
       <ListItemButton
         ref={sortable?.handleRef}
-        selected={!!match}
+        selected={!!match || isToolChild}
         sx={[
           {
             borderRadius: 2,

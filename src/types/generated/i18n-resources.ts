@@ -244,13 +244,30 @@ export interface TranslationResources {
             unlock: string
           }
           tabs: {
+            activeRequests: string
+            allRequests: string
             connections: string
+            historyLimit: string
             home: string
             logs: string
+            peak: string
             profiles: string
             proxies: string
+            recentRequests: string
+            requestCount: string
+            requestDetail: string
+            requestHistory: string
+            requestOrder: string
+            requests: string
             rules: string
+            selectRequest: string
             settings: string
+            tools: string
+            total: string
+            traffic: string
+            trafficScope: string
+            trafficTotal: string
+            trafficWindow: string
             unlock: string
           }
         }
@@ -1658,6 +1675,7 @@ export interface TranslationResources {
       window: {
         maximize: string
         minimize: string
+        restore: string
       }
     }
     tests: {

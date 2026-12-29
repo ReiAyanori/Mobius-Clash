@@ -1,8 +1,8 @@
+import { SettingsContextDialog } from './settings-dialog'
 import {
   Box,
   Button,
   ButtonBase,
-  Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
@@ -57,7 +57,7 @@ export function BrandIconPicker({ title, onApply }: BrandIconPickerProps) {
       >
         {label}
       </Button>
-      <Dialog
+      <SettingsContextDialog
         open={open}
         onClose={() => !busy && setOpen(false)}
         fullWidth
@@ -120,7 +120,7 @@ export function BrandIconPicker({ title, onApply }: BrandIconPickerProps) {
             {t('shared.actions.close')}
           </Button>
         </DialogActions>
-      </Dialog>
+      </SettingsContextDialog>
     </>
   )
 }

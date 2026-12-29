@@ -1,3 +1,4 @@
+import { SettingsDialog } from './settings-dialog'
 import {
   InputAdornment,
   List,
@@ -11,7 +12,7 @@ import type { Ref } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { BaseDialog, DialogRef, Switch, TooltipIcon } from '@/components/base'
+import { DialogRef, Switch, TooltipIcon } from '@/components/base'
 import { useVerge } from '@/hooks/use-verge'
 import { entry_lightweight_mode } from '@/services/cmds'
 import { mutate } from '@/services/mutate'
@@ -53,7 +54,7 @@ export function LiteModeViewer({ ref }: { ref?: Ref<DialogRef> }) {
   })
 
   return (
-    <BaseDialog
+    <SettingsDialog
       open={open}
       title={t('settings.modals.liteMode.title')}
       contentSx={{ width: 450 }}
@@ -162,6 +163,6 @@ export function LiteModeViewer({ ref }: { ref?: Ref<DialogRef> }) {
           </>
         )}
       </List>
-    </BaseDialog>
+    </SettingsDialog>
   )
 }

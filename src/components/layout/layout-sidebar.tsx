@@ -14,7 +14,6 @@ import { SortableItem } from '../base'
 
 import { LayoutItem } from './layout-item'
 import { LayoutTraffic } from './layout-traffic'
-import { UpdateButton } from './update-button'
 
 type MenuContextPosition = { top: number; left: number }
 
@@ -22,12 +21,13 @@ interface LayoutSidebarProps {
   isDark: boolean
   isCollapsed: boolean
   onNavigate?: () => void
+  showTraffic?: boolean
 }
 
 const SENSORS = [PointerSensor, KeyboardSensor]
 
 export const LayoutSidebar = (props: LayoutSidebarProps) => {
-  const { isDark, isCollapsed, onNavigate } = props
+  const { isDark, isCollapsed, onNavigate, showTraffic = true } = props
   const { t } = useTranslation()
   const { verge, mutateVerge, patchVerge } = useVerge()
   const [menuUnlocked, setMenuUnlocked] = useState(false)
@@ -55,7 +55,7 @@ export const LayoutSidebar = (props: LayoutSidebarProps) => {
   } = useNavMenuOrder({
     enabled: menuUnlocked,
     items: navItems,
-    storedOrder: verge?.menu_order,
+    storedOrder: verge?.menu_order?.includes('/traffic') ? verge.menu_order : verge?.menu_order?.map((path) => path === '/tools' ? '/traffic' : path),
     onOptimisticUpdate: handleMenuOrderOptimisticUpdate,
     onPersist: handleMenuOrderPersist,
   })
@@ -152,7 +152,6 @@ export const LayoutSidebar = (props: LayoutSidebarProps) => {
           />
           <LogoSvg fill={isDark ? 'white' : 'black'} />
         </div>
-        <UpdateButton className="the-newbtn" />
       </div>
 
       {menuUnlocked && (
@@ -225,9 +224,11 @@ export const LayoutSidebar = (props: LayoutSidebarProps) => {
         </MenuItem>
       </Menu>
 
-      <div className="the-traffic">
-        <LayoutTraffic />
-      </div>
+      {showTraffic && (
+        <div className="the-traffic">
+          <LayoutTraffic />
+        </div>
+      )}
     </div>
   )
 }

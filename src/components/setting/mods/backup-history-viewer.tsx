@@ -1,3 +1,4 @@
+import { SettingsDialog } from './settings-dialog'
 import DeleteOutlined from '@mui/icons-material/DeleteOutlined'
 import DownloadRounded from '@mui/icons-material/DownloadRounded'
 import RefreshRounded from '@mui/icons-material/RefreshRounded'
@@ -23,7 +24,7 @@ import relativeTime from 'dayjs/plugin/relativeTime'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { BaseDialog, BaseLoadingOverlay } from '@/components/base'
+import { BaseLoadingOverlay } from '@/components/base'
 import { useVerge } from '@/hooks/use-verge'
 import {
   deleteLocalBackup,
@@ -318,7 +319,7 @@ export const BackupHistoryViewer = ({
       : t('settings.modals.backup.messages.confirmRestore')
 
   return (
-    <BaseDialog
+    <SettingsDialog
       open={open}
       title={t('settings.modals.backup.history.title')}
       contentSx={{ width: 520 }}
@@ -482,7 +483,7 @@ export const BackupHistoryViewer = ({
           )}
         </Stack>
       </Box>
-      <BaseDialog
+      <SettingsDialog
         open={pendingConfirmation !== null}
         title={confirmTitle}
         okBtn={t('shared.actions.confirm')}
@@ -505,7 +506,7 @@ export const BackupHistoryViewer = ({
             {pendingConfirmation.filename}
           </Typography>
         )}
-      </BaseDialog>
-    </BaseDialog>
+      </SettingsDialog>
+    </SettingsDialog>
   )
 }

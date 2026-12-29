@@ -1,10 +1,11 @@
+import { SettingsDialog } from './settings-dialog'
 import { Delete as DeleteIcon } from '@mui/icons-material'
 import { Box, Button, Divider, List, ListItem, TextField } from '@mui/material'
 import { useRequest } from 'ahooks'
 import { forwardRef, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { BaseDialog, Switch } from '@/components/base'
+import { Switch } from '@/components/base'
 import { useClash } from '@/hooks/use-clash'
 import { restartCore } from '@/services/cmds'
 import { mutate } from '@/services/mutate'
@@ -174,7 +175,7 @@ export const HeaderConfiguration = forwardRef<ClashHeaderConfigingRef>(
     }))
 
     return (
-      <BaseDialog
+      <SettingsDialog
         open={open}
         title={t('settings.sections.externalCors.title')}
         contentSx={{ width: 500 }}
@@ -285,7 +286,7 @@ export const HeaderConfiguration = forwardRef<ClashHeaderConfigingRef>(
             </div>
           </ListItem>
         </List>
-      </BaseDialog>
+      </SettingsDialog>
     )
   },
 )

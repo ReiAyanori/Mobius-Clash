@@ -1,3 +1,4 @@
+import { SettingsDialog } from './settings-dialog'
 import {
   RestartAltRounded,
   SwitchAccessShortcutRounded,
@@ -19,7 +20,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { closeAllConnections } from 'tauri-plugin-mihomo-api'
 
-import { BaseDialog, DialogRef } from '@/components/base'
+import { DialogRef } from '@/components/base'
 import { useClash, useClashInfo } from '@/hooks/use-clash'
 import { useVerge } from '@/hooks/use-verge'
 import {
@@ -203,7 +204,7 @@ export function ClashCoreViewer({ ref }: { ref?: Ref<DialogRef> }) {
   })
 
   return (
-    <BaseDialog
+    <SettingsDialog
       open={open}
       title={
         <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -272,7 +273,7 @@ export function ClashCoreViewer({ ref }: { ref?: Ref<DialogRef> }) {
           </ListItemButton>
         ))}
       </List>
-      <BaseDialog
+      <SettingsDialog
         open={downloadOpen}
         title={t('settings.modals.clashCore.download.title')}
         contentSx={{ width: 360 }}
@@ -306,7 +307,7 @@ export function ClashCoreViewer({ ref }: { ref?: Ref<DialogRef> }) {
             )}
           </>
         )}
-      </BaseDialog>
-    </BaseDialog>
+      </SettingsDialog>
+    </SettingsDialog>
   )
 }
