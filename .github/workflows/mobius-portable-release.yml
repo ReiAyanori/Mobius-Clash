@@ -1,0 +1,182 @@
+name: Mobius Windows portable release
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a new GitHub Release (false only builds a portable artifact)
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobius-windows-portable-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'ReiAyanori/Mobius-Clash' && github.ref == 'refs/heads/dev'
+    runs-on: windows-2025
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.pack.outputs.version }}
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_FAST_RELEASE_DEBUG: '0'
+      RUST_BACKTRACE: short
+      NODE_OPTIONS: --max-old-space-size=4096
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26.15.1'
+          cache: pnpm
+      - name: Install locked frontend packages
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Select pinned Rust toolchain
+        shell: pwsh
+        run: |
+          rustup show
+          rustup target add x86_64-pc-windows-msvc
+          rustc --version
+      - name: Prepare Mihomo and required runtime assets
+        run: pnpm run prebuild x86_64-pc-windows-msvc
+      - name: Build verified frontend
+        run: pnpm run web:build
+      - name: Build x64 native executable without an installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          '{"build":{"beforeBuildCommand":null}}' | Set-Content -Encoding utf8NoBOM "$env:RUNNER_TEMP/portable-tauri.json"
+          pnpm exec tauri build --no-bundle --no-sign --target x86_64-pc-windows-msvc --config "$env:RUNNER_TEMP/portable-tauri.json" -- --profile fast-release --locked
+          if ($LASTEXITCODE -ne 0) { throw 'Native build failed' }
+      - name: Package and verify portable ZIP
+        id: pack
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $config = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
+          if ($version -notmatch '^\d+\.\d+\.\d+([.-][A-Za-z0-9.-]+)?$' -or $config.version -ne $version) { throw 'Version mismatch' }
+          if ($config.mainBinaryName -ne 'mobius-clash' -or $config.plugins.updater -or $config.bundle.createUpdaterArtifacts) { throw 'Portable build configuration changed' }
+          $target = Join-Path $env:CARGO_TARGET_DIR 'x86_64-pc-windows-msvc/fast-release'
+          $exe = Get-Item (Join-Path $target 'mobius-clash.exe')
+          if ($exe.VersionInfo.ProductName -ne 'Mobius Clash' -or $exe.VersionInfo.FileDescription -ne 'Mobius Clash') { throw 'Unexpected Windows product metadata' }
+          @'
+          from pathlib import Path
+          import hashlib, json, os, struct, zipfile
+          root = Path.cwd()
+          target = Path(os.environ['CARGO_TARGET_DIR']) / 'x86_64-pc-windows-msvc' / 'fast-release'
+          config = json.loads((root/'src-tauri/tauri.conf.json').read_text('utf-8-sig'))
+          version = config['version']
+          app = target/'mobius-clash.exe'
+          core = target/'verge-mihomo.exe'
+          def arch(p):
+              with p.open('rb') as f:
+                  assert f.read(2) == b'MZ', p
+                  f.seek(0x3c)
+                  offset = struct.unpack('<I', f.read(4))[0]
+                  f.seek(offset)
+                  assert f.read(4) == b'PE\0\0', p
+                  return struct.unpack('<H', f.read(2))[0]
+          def sha(p):
+              with p.open('rb') as f:
+                  return hashlib.file_digest(f, 'sha256').hexdigest()
+          assert arch(app) == arch(core) == 0x8664
+          assert sha(core) == sha(root/'src-tauri/sidecar/verge-mihomo-x86_64-pc-windows-msvc.exe')
+          data = app.read_bytes()
+          for name in ('tray-icon.ico','tray-icon-sys.ico','tray-icon-tun.ico'):
+              assert (root/'src-tauri/icons'/name).read_bytes() in data, name
+          del data
+          items = [('mobius-clash.exe', app), ('verge-mihomo.exe', core), ('LICENSE', root/'LICENSE')]
+          assets = root/'src-tauri/resources'
+          for name in ('ASN.mmdb','Country.mmdb','geoip.dat','geosite.dat','enableLoopback.exe','clash-verge-service.exe','clash-verge-service-install.exe','clash-verge-service-uninstall.exe'):
+              p = assets/name
+              assert p.is_file() and p.stat().st_size > 0, p
+              if name.endswith('.exe'):
+                  assert arch(p) in (0x14c, 0x8664), p
+              items.append(('resources/'+name, p))
+          manifest = assets/'brand-icons/manifest.json'
+          icons = json.loads(manifest.read_text('utf-8-sig'))
+          assert len(icons) == 16
+          items.append(('resources/brand-icons/manifest.json', manifest))
+          for icon in icons:
+              for ext in ('png','svg','ico'):
+                  p = assets/'brand-icons'/(icon['id']+'.'+ext)
+                  assert p.is_file() and p.stat().st_size > 0, p
+                  items.append(('resources/brand-icons/'+p.name,p))
+          prefix = 'Mobius-Clash-'+version+'-windows-x64-portable'
+          outdir = root/'dist-portable'
+          outdir.mkdir(exist_ok=True)
+          out = outdir/(prefix+'.zip')
+          sums = '\n'.join(sha(p)+'  '+name for name,p in items)+'\n'
+          instructions = ('Mobius Clash '+version+' (Windows x64 portable)\n'
+              'Source revision: '+os.environ['GITHUB_SHA']+'\n\n'
+              'Extract the entire ZIP and run mobius-clash.exe. No installer required.\n'
+              'Microsoft Edge WebView2 Runtime is required. Settings use the application data directory.\n'
+              'Do not run service helper executables separately. Application auto-updates are disabled.\n'
+              'Mihomo and subscription updates remain available.\n')
+          with zipfile.ZipFile(out,'x',zipfile.ZIP_DEFLATED,compresslevel=6,allowZip64=True) as z:
+              for name,p in items:
+                  z.write(p,prefix+'/'+name)
+              z.writestr(prefix+'/README-portable.txt',instructions)
+              z.writestr(prefix+'/SHA256SUMS.txt',sums)
+          with zipfile.ZipFile(out) as z:
+              assert len(z.namelist()) == len(items)+2 == 62
+              assert z.testzip() is None
+              for name,p in items:
+                  with z.open(prefix+'/'+name) as f:
+                      assert hashlib.file_digest(f,'sha256').hexdigest() == sha(p), name
+          (outdir/(prefix+'.zip.sha256')).write_text(sha(out)+'  '+out.name+'\n', encoding='utf-8')
+          print(out.name, out.stat().st_size, sha(out))
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'Portable ZIP verification failed' }
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mobius-windows-x64-portable
+          path: |
+            dist-portable/*.zip
+            dist-portable/*.zip.sha256
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+  publish:
+    if: inputs.publish == true
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: mobius-windows-x64-portable
+          path: portable
+      - name: Publish only the verified new portable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="mobius-v${VERSION}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; refusing to replace it."
+            exit 1
+          fi
+          cd portable
+          sha256sum -c ./*.zip.sha256
+          gh release create "$tag" ./*.zip ./*.zip.sha256 \
+            --target "$GITHUB_SHA" --title "Mobius Clash ${VERSION}" \
+            --notes "Windows x64 portable build. Extract the entire ZIP, then run mobius-clash.exe. Application automatic updates are disabled; Mihomo and subscription updates remain available. See the included checksum for integrity verification."
