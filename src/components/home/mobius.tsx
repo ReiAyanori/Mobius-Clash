@@ -6,6 +6,7 @@ import { startMobius, type MobiusState } from './mobius-engine'
 
 interface MobiusProps extends MobiusState {
   onReverse: () => void
+  onToggle: () => void
 }
 
 export function Mobius({
@@ -15,6 +16,7 @@ export function Mobius({
   pending,
   dark,
   onReverse,
+  onToggle,
 }: MobiusProps) {
   const visible = useVisibility()
   const suspended = paused || !visible
@@ -28,6 +30,7 @@ export function Mobius({
     pending,
     dark,
     onReverse,
+    onToggle,
   })
 
   useEffect(() => {
@@ -38,9 +41,16 @@ export function Mobius({
       pending,
       dark,
       onReverse,
+      onToggle,
     }
-    engineRef.current?.update(latestRef.current)
-  }, [mode, flowing, suspended, pending, dark, onReverse])
+    engineRef.current?.update({
+      mode,
+      flowing,
+      paused: suspended,
+      pending,
+      dark,
+    })
+  }, [mode, flowing, suspended, pending, dark, onReverse, onToggle])
 
   useEffect(() => {
     const canvas = primaryRef.current
@@ -52,9 +62,18 @@ export function Mobius({
       canvas,
       alternative,
       host,
-      latestRef.current,
+      {
+        mode: latestRef.current.mode,
+        flowing: latestRef.current.flowing,
+        paused: latestRef.current.paused,
+        pending: latestRef.current.pending,
+        dark: latestRef.current.dark,
+      },
       () => {
         latestRef.current.onReverse()
+      },
+      () => {
+        latestRef.current.onToggle()
       },
     )
     engineRef.current = renderer

@@ -10,7 +10,7 @@
 
 导入自己的订阅或配置，选好节点，再按需要启用系统代理或 TUN。节点、规则、连接和日志由同一应用管理。本项目不提供节点或订阅服务。
 
-查看 [本仓库 Releases](https://github.com/ReiAyanori/Mobius-Clash/releases) 获取已发布版本。若相应版本提供 Windows x64 免安装 ZIP，请解压整个目录后运行其中的 `clash-verge.exe`。免安装版仍使用应用的现有配置目录，不等同于隔离环境。
+查看 [本仓库 Releases](https://github.com/ReiAyanori/Mobius-Clash/releases) 获取已发布版本。若相应版本提供 Windows x64 免安装 ZIP，请解压整个目录后运行其中的 `clash-verge.exe`。免安装版使用独立的应用标识与配置目录（`%APPDATA%\io.github.reiayanori.mobius-clash`），可与已安装的 Clash Verge 同时启动，订阅与设置相互独立。
 
 ## 开发方向
 

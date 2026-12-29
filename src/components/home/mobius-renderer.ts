@@ -5,6 +5,17 @@ export interface Dot {
   size: number
   hue: number
   shape: number
+  speed: number
+  inertia: number
+  phase: number
+  u: number
+  flow: number
+  ox: number
+  oy: number
+  oz: number
+  vx: number
+  vy: number
+  vz: number
   x: number
   y: number
   z: number
@@ -13,10 +24,9 @@ export interface Dot {
   green: number
   blue: number
   opacity: number
+  softness: number
   warm: number
   colorFrom: number
-  offsetX: number
-  offsetY: number
 }
 
 export interface ParticleRenderer {
@@ -28,14 +38,17 @@ const vertexSource = `
 attribute vec2 position;
 attribute vec2 sizeShape;
 attribute vec4 shade;
+attribute float softness;
 uniform vec3 viewport;
 varying vec4 color;
 varying float shape;
+varying float soft;
 void main() {
   gl_Position = vec4(position / viewport.xy * vec2(2., -2.) + vec2(-1., 1.), 0., 1.);
   gl_PointSize = sizeShape.x * viewport.z;
   shape = sizeShape.y;
   color = shade;
+  soft = softness;
 }
 `
 
@@ -43,12 +56,15 @@ const fragmentSource = `
 precision mediump float;
 varying float shape;
 varying vec4 color;
+varying float soft;
 void main() {
   vec2 p = gl_PointCoord * 2. - 1.;
   p = mat2(cos(shape), -sin(shape), sin(shape), cos(shape)) * p;
   float roundness = mix(length(p), abs(p.x) * .72 + abs(p.y), .34);
-  float alpha = 1. - smoothstep(.72, 1., roundness);
-  gl_FragColor = vec4(color.rgb, color.a * alpha);
+  float inner = mix(.72, .5, soft);
+  float alpha = 1. - smoothstep(inner, 1., roundness);
+  float dome = .9 + .1 * (1. - smoothstep(.0, 1.3, length(p + vec2(.34, .34))));
+  gl_FragColor = vec4(color.rgb * dome, color.a * alpha);
 }
 `
 
@@ -86,7 +102,8 @@ export function webGLRenderer(canvas: HTMLCanvasElement, count: number) {
     return
   }
 
-  const floats = new Float32Array(count * 8)
+  const stride = 9
+  const floats = new Float32Array(count * stride)
   const viewport = gl.getUniformLocation(program, 'viewport')
   gl.useProgram(program)
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
@@ -95,11 +112,19 @@ export function webGLRenderer(canvas: HTMLCanvasElement, count: number) {
     ['position', 2, 0],
     ['sizeShape', 2, 2],
     ['shade', 4, 4],
+    ['softness', 1, 8],
   ] as const
   for (const [name, length, offset] of attributes) {
     const location = gl.getAttribLocation(program, name)
     gl.enableVertexAttribArray(location)
-    gl.vertexAttribPointer(location, length, gl.FLOAT, false, 32, offset * 4)
+    gl.vertexAttribPointer(
+      location,
+      length,
+      gl.FLOAT,
+      false,
+      stride * 4,
+      offset * 4,
+    )
   }
   gl.enable(gl.BLEND)
   gl.blendFuncSeparate(
@@ -121,6 +146,7 @@ export function webGLRenderer(canvas: HTMLCanvasElement, count: number) {
         floats[index++] = dot.green
         floats[index++] = dot.blue
         floats[index++] = dot.opacity
+        floats[index++] = dot.softness
       }
       gl.viewport(0, 0, canvas.width, canvas.height)
       gl.clear(gl.COLOR_BUFFER_BIT)

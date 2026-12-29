@@ -21,19 +21,15 @@ import { showNotice } from '@/services/notice-service'
 import { requestService } from '@/services/service-request'
 
 interface ProxySwitchProps {
-  powerBlocked?: boolean
   label?: string
   onError?: (err: Error) => void
-  noRightPadding?: boolean
-  powerControl?: boolean
-  onPowerPending?: (pending: boolean) => void
+  actionsOnly?: boolean
   actionsContainer?: HTMLElement | null
 }
 
 interface SwitchRowProps {
   label: string
   active: boolean
-  disabled?: boolean
   infoTitle: string
   onInfoClick?: () => void
   extraIcons?: React.ReactNode
@@ -41,23 +37,20 @@ interface SwitchRowProps {
   onToggle: (value: boolean) => Promise<boolean | void>
   onError?: (err: Error) => void
   highlight?: boolean
-  powerControl?: boolean
-  onPowerPending?: (pending: boolean) => void
+  actionsOnly?: boolean
   actionsContainer?: HTMLElement | null
 }
 
 const SwitchRow = ({
   label,
   active,
-  disabled,
   infoTitle,
   onInfoClick,
   extraIcons,
   onToggle,
   onError,
   highlight,
-  powerControl,
-  onPowerPending,
+  actionsOnly,
   actionsContainer,
 }: SwitchRowProps) => {
   const theme = useTheme()
@@ -65,15 +58,14 @@ const SwitchRow = ({
   const pendingRef = useRef(false)
 
   if (pendingRef.current) {
-    if (!onPowerPending && active === checked) pendingRef.current = false
+    if (active === checked) pendingRef.current = false
   } else if (checked !== active) {
     setChecked(active)
   }
 
   const handleChange = (_: React.ChangeEvent, value: boolean) => {
-    if (onPowerPending && pendingRef.current) return
+    if (pendingRef.current) return
     pendingRef.current = true
-    onPowerPending?.(true)
     setChecked(value)
     onToggle(value)
       .then((applied) => {
@@ -85,7 +77,6 @@ const SwitchRow = ({
       })
       .finally(() => {
         pendingRef.current = false
-        onPowerPending?.(false)
       })
   }
 
@@ -112,10 +103,15 @@ const SwitchRow = ({
     </Box>
   )
 
+  if (actionsOnly) {
+    return actionsContainer ? (
+      <Portal container={actionsContainer}>{actions}</Portal>
+    ) : null
+  }
+
   return (
     <Box
-      aria-busy={powerControl ? checked !== active : undefined}
-      className={powerControl ? 'home-power-control' : undefined}
+      aria-busy={checked !== active}
       sx={{
         display: 'flex',
         alignItems: 'center',
@@ -126,24 +122,11 @@ const SwitchRow = ({
         bgcolor: highlight
           ? alpha(theme.palette.success.main, 0.07)
           : 'transparent',
-        opacity: disabled ? 0.6 : 1,
         transition: 'background-color 0.3s',
       }}
     >
-      {powerControl
-        ? actionsContainer && (
-            <Portal container={actionsContainer}>{actions}</Portal>
-          )
-        : actions}
-      <Switch
-        edge="end"
-        disabled={disabled}
-        checked={checked}
-        onChange={handleChange}
-        slotProps={
-          powerControl ? { input: { 'aria-label': label } } : undefined
-        }
-      />
+      {actions}
+      <Switch edge="end" checked={checked} onChange={handleChange} />
     </Box>
   )
 }
@@ -151,10 +134,7 @@ const SwitchRow = ({
 const ProxyControlSwitches = ({
   label,
   onError,
-  noRightPadding = false,
-  powerBlocked,
-  powerControl,
-  onPowerPending,
+  actionsOnly,
   actionsContainer,
 }: ProxySwitchProps) => {
   const { t } = useTranslation()
@@ -201,8 +181,8 @@ const ProxyControlSwitches = ({
     label === t('settings.sections.system.toggles.systemProxy') || !label
   const isTunMode = label === t('settings.sections.system.toggles.tunMode')
 
-  return (
-    <Box sx={{ width: '100%', pr: noRightPadding ? 1 : 2 }}>
+  const content = (
+    <>
       {isSystemProxyMode && (
         <SwitchRow
           label={t('settings.sections.proxyControl.fields.systemProxy')}
@@ -212,9 +192,7 @@ const ProxyControlSwitches = ({
           onToggle={handleSystemProxyToggle}
           onError={onError}
           highlight={systemProxyIndicator}
-          powerControl={powerControl}
-          disabled={powerBlocked}
-          onPowerPending={onPowerPending}
+          actionsOnly={actionsOnly}
           actionsContainer={actionsContainer}
         />
       )}
@@ -228,9 +206,7 @@ const ProxyControlSwitches = ({
           onToggle={handleTunToggle}
           onError={onError}
           highlight={(enable_tun_mode && isTunModeAvailable) || false}
-          powerControl={powerControl}
-          disabled={powerBlocked}
-          onPowerPending={onPowerPending}
+          actionsOnly={actionsOnly}
           actionsContainer={actionsContainer}
           extraIcons={
             <>
@@ -262,8 +238,11 @@ const ProxyControlSwitches = ({
 
       {isSystemProxyMode && <SysproxyViewer ref={sysproxyRef} />}
       {isTunMode && <TunViewer ref={tunRef} />}
-    </Box>
+    </>
   )
+
+  if (actionsOnly) return content
+  return <Box sx={{ width: '100%', pr: 2 }}>{content}</Box>
 }
 
 export default ProxyControlSwitches

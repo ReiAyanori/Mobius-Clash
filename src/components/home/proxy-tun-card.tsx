@@ -1,6 +1,6 @@
 import { HelpOutlineRounded } from '@mui/icons-material'
 import { Box, ButtonBase, Tooltip, Typography, useTheme } from '@mui/material'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ConnectTime } from '@/components/home/connect-time'
@@ -15,6 +15,7 @@ import { patchVergeConfig } from '@/services/cmds'
 import { mutate } from '@/services/mutate'
 import { showNotice } from '@/services/notice-service'
 import { revalidateQuery } from '@/services/query-client'
+import { requestService } from '@/services/service-request'
 
 const LOCAL_STORAGE_TAB_KEY = 'clash-verge-proxy-active-tab'
 
@@ -38,9 +39,13 @@ export const ProxyTunCard = ({
   const [powerBusy, setPowerBusy] = useState(false)
   const modePendingRef = useRef(false)
   const powerPendingRef = useRef(false)
-  const { verge } = useVerge()
-  const { isTunModeAvailable } = useSystemState()
-  const { indicator: system, invalidateProxyState } = useSystemProxyState()
+  const { verge, patchVerge } = useVerge()
+  const { runState, isTunModeAvailable, isLoading } = useSystemState()
+  const {
+    indicator: system,
+    toggleSystemProxy,
+    invalidateProxyState,
+  } = useSystemProxyState()
   const tun = Boolean(verge?.enable_tun_mode && isTunModeAvailable)
   const actualMode = tun ? 'tun' : system ? 'system' : null
   const mode = switchingFrom ?? actualMode ?? preferred
@@ -88,10 +93,41 @@ export const ProxyTunCard = ({
     }
   }
 
-  const trackPower = useCallback((busy: boolean) => {
-    powerPendingRef.current = busy
-    setPowerBusy(busy)
-  }, [])
+  const togglePower = async () => {
+    if (
+      modePendingRef.current ||
+      powerPendingRef.current ||
+      switchingFrom !== null
+    )
+      return
+    powerPendingRef.current = true
+    setPowerBusy(true)
+    try {
+      if (mode === 'system') {
+        const next = !system
+        if (next && !isLoading && runState.mode === 'NotRunning') {
+          showNotice.error('settings.feedback.errors.sysproxy.coreNotReady')
+          return
+        }
+        await toggleSystemProxy(next)
+      } else {
+        const next = !tun
+        if (next && !isTunModeAvailable) {
+          requestService({
+            reason: 'tunNeedsService',
+            restore: { enable_tun_mode: next },
+          })
+          return
+        }
+        await patchVerge({ enable_tun_mode: next })
+      }
+    } catch (error) {
+      showNotice.error(error)
+    } finally {
+      powerPendingRef.current = false
+      setPowerBusy(false)
+    }
+  }
 
   const systemLabel = t('settings.sections.system.toggles.systemProxy')
   const tunLabel = t('settings.sections.system.toggles.tunMode')
@@ -130,6 +166,7 @@ export const ProxyTunCard = ({
         pending={pending}
         dark={theme.palette.mode === 'dark'}
         onReverse={() => void selectMode(mode === 'tun' ? 'system' : 'tun')}
+        onToggle={() => void togglePower()}
       />
 
       <div className="connection-status">
@@ -151,10 +188,7 @@ export const ProxyTunCard = ({
       <ProxyControlSwitches
         onError={showNotice.error}
         label={mode === 'system' ? systemLabel : tunLabel}
-        noRightPadding
-        powerControl
-        powerBlocked={switchingFrom !== null}
-        onPowerPending={trackPower}
+        actionsOnly
         actionsContainer={actionsContainer}
       />
       <div

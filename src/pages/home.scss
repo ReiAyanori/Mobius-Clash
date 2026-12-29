@@ -37,8 +37,7 @@
     z-index: -1;
     pointer-events: none;
   }
-  .glass,
-  .home-power-control .MuiSwitch-track {
+  .glass {
     background: var(--glass);
     border: 1px solid var(--edge);
     box-shadow:
@@ -85,21 +84,8 @@
     grid-template-rows: 20% 47% 13% 20%;
     justify-items: center;
     align-items: center;
-    > .MuiBox-root {
-      grid-row: 2;
-      width: auto;
-      padding: 0;
-      pointer-events: none;
-      transform: translateY(clamp(-48px, -7.5vh, -27px));
-    }
-    .home-power-control {
-      justify-content: center;
-      padding: 0;
-
-      .MuiSwitch-root {
-        margin: 0;
-        pointer-events: auto;
-      }
+    &[data-ring-hover] {
+      cursor: pointer;
     }
     &[data-ring-drag] {
       cursor: grabbing;
@@ -302,74 +288,4 @@
 
 .home-profile__usage {
   flex: 1 1 70px;
-}
-
-.home-dashboard__network .home-power-control {
-  --home-power-size: clamp(72px, 15vmin, 106px);
-
-  display: flex;
-  justify-content: center;
-  padding: 0;
-  background-color: transparent;
-
-  .MuiSwitch-root {
-    width: var(--home-power-size);
-    height: var(--home-power-size);
-    margin: 0;
-    overflow: visible;
-  }
-
-  .MuiSwitch-switchBase,
-  .MuiSwitch-switchBase.Mui-checked {
-    inset: 0;
-    margin: 0;
-    border-radius: 50%;
-    transform: none;
-  }
-
-  .MuiSwitch-input {
-    left: 0;
-    width: 100%;
-  }
-
-  .MuiSwitch-track,
-  .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track {
-    border-radius: 50%;
-
-    opacity: 1;
-  }
-
-  .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track {
-    border-color: color-mix(in srgb, var(--power-accent) 28%, var(--edge));
-    background: linear-gradient(
-      154deg,
-      color-mix(in srgb, var(--power-accent) 20%, var(--glass)),
-      var(--glass) 72%
-    );
-  }
-
-  .MuiSwitch-root:hover .MuiSwitch-track {
-    filter: brightness(1.12);
-  }
-
-  .MuiSwitch-root:focus-within .MuiSwitch-track {
-    outline: 2px solid var(--focus);
-    outline-offset: 4px;
-  }
-
-  .MuiSwitch-switchBase .MuiSwitch-thumb {
-    width: 42%;
-    height: 42%;
-    border: 0;
-    mask: url('../components/home/power.svg') center / contain no-repeat;
-    background: currentColor;
-    box-shadow: none;
-  }
-}
-
-.home-dashboard__network .home-power-control .MuiSwitch-switchBase {
-  color: var(--primary-main);
-  &.Mui-checked {
-    color: var(--power-accent);
-  }
 }
