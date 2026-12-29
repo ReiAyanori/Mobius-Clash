@@ -28,3 +28,6 @@ target
 *.log
 *.tsbuildinfo
 Thumbs.db
+
+# Project-local build toolchains and dependency caches
+/.build-tools/
